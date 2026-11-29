@@ -17,7 +17,7 @@ def create_app():
     mysql.init_app(app)
 
     from . import views
-    app.register_blueprint(views.bp)
+    app.register_blueprint(views.main)
 
     return app
 

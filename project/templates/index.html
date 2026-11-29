@@ -12,10 +12,15 @@
     <nav class="navbar bg-dark navbar-dark">
         <div class="container">
             <div class="row">
-                <a class="col navbar-brand" href="articles.html">Library</a>
+                <a class="col navbar-brand" href="{{ url_for('main.index') }}">Library</a>
             </div>
             <div class="col"></div>
-            <div class="col text-end"><a href="#">Admin</a> | <a href="#">Sign Out</a>
+            <div class="col text-end">
+                {% if session.get("user_id") %}
+                <a href="#">Admin</a> | <a href="{{ url_for('main.logout') }}">Sign Out</a>
+                {% else %}
+                <a href="{{ url_for('main.login') }}">Sign In</a>
+                {% endif %}
             </div>
         </div>
     </nav>

@@ -1,13 +1,34 @@
-from flask import Blueprint
+from flask import Blueprint, render_template, redirect, url_for, flash, session
 
-bp = Blueprint('main', __name__)
+from project import models
+from project.forms import LoginForm
+
+main = Blueprint('main', __name__)
 
 # Landing page
-@bp.route('/')
+@main.route('/')
 def index():
-    return ""
+    return render_template("index.html")
 
 # Login page
-@bp.route('/login', methods=['GET','POST'])
+@main.route('/login', methods=["GET", "POST"])
 def login():
-    return ""
+    form = LoginForm()
+
+    if form.validate_on_submit():
+        user = models.check_login(form.email.data, form.password.data)
+
+        if user:
+            session["user_id"] = user["id"]
+            session["user_name"] = user["name"]
+            return redirect(url_for("main.index"))
+
+        flash("Invalid email address or password", "danger")
+
+    return render_template("login.html", form=form)
+
+# Logout
+@main.route('/logout', methods=["GET", "POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("main.index"))
