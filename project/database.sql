@@ -1,3 +1,4 @@
+CREATE DATABASE IF NOT EXISTS library;
 USE library;
 
 CREATE TABLE metadata_type (
@@ -7,9 +8,9 @@ CREATE TABLE metadata_type (
 
 CREATE TABLE metadata (
     id                  INT AUTO_INCREMENT PRIMARY KEY,
-    metadata_type_id,   INT,
+    metadata_type_id    INT,
     `value`             VARCHAR(200),
-    FOREIGN KEY metadata_type_id REFERENCES metadata_type(id)
+    FOREIGN KEY (metadata_type_id) REFERENCES metadata_type(id)
 );
 
 CREATE TABLE user_group (
@@ -25,7 +26,8 @@ CREATE TABLE user (
     `name`              VARCHAR(200) NOT NULL,
     `email`             VARCHAR(200) NOT NULL,
     user_group_id       INT,
-    FOREIGN KEY user_group_id REFERENCES user_group(id)
+    `password`          VARCHAR(80) NOT NULL,
+    FOREIGN KEY (user_group_id) REFERENCES user_group(id)
 );
 
 CREATE TABLE collection (
@@ -46,24 +48,24 @@ CREATE TABLE article (
     public_notes        TEXT,
     private_notes       TEXT,
     file_attachment     VARCHAR(200) NOT NULL,
-    FOREIGN KEY collection_id REFERENCES `collection`(id) CASCADE DELETE,
-    FOREIGN KEY added_by REFERENCES user(id)
+    FOREIGN KEY (collection_id) REFERENCES `collection`(id) ON DELETE CASCADE,
+    FOREIGN KEY (added_by) REFERENCES user(id)
 );
 
 CREATE TABLE article_metadata (
     article_id          INT NOT NULL,
     metadata_id         INT NOT NULL,
     PRIMARY KEY (article_id, metadata_id),
-    FOREIGN KEY article_id REFERENCES article(id),
-    FOREIGN KEY metadata_id REFERENCES metadata(id)
+    FOREIGN KEY (article_id) REFERENCES article(id),
+    FOREIGN KEY (metadata_id) REFERENCES metadata(id)
 );
 
 CREATE TABLE user_metadata (
     user_id             INT NOT NULL,
     metadata_id         INT NOT NULL,
     PRIMARY KEY (user_id, metadata_id),
-    FOREIGN KEY user_id REFERENCES user(id),
-    FOREIGN KEY metadata_id REFERENCES metadata(id)
+    FOREIGN KEY (user_id) REFERENCES user(id),
+    FOREIGN KEY (metadata_id) REFERENCES metadata(id)
 );
 
 CREATE TABLE article_review_metadata (
@@ -71,12 +73,12 @@ CREATE TABLE article_review_metadata (
     metadata_id         INT NOT NULL,
     `action`            VARCHAR(6) NOT NULL,
     PRIMARY KEY (article_id, metadata_id, `action`),
-    FOREIGN KEY article_id REFERENCES article(id),
-    FOREIGN KEY metadata_id REFERENCES metadata(id)
+    FOREIGN KEY (article_id) REFERENCES article(id),
+    FOREIGN KEY (metadata_id) REFERENCES metadata(id)
 );
 
 CREATE TABLE article_approval (
-    id                  INT NOT NULL PRIMARY KEY,
+    id                  INT AUTO_INCREMENT PRIMARY KEY,
     article_id          INT NOT NULL,
     approved_by         INT NOT NULL,
     approved_date       TIMESTAMP NOT NULL,
@@ -85,7 +87,7 @@ CREATE TABLE article_approval (
 );
 
 CREATE TABLE article_review (
-    id                  INT NOT NULL PRIMARY KEY,
+    id                  INT AUTO_INCREMENT PRIMARY KEY,
     article_id          INT NOT NULL,
-    reviewed_by         INT NOT NULL,
+    reviewed_by         INT NOT NULL
 );
