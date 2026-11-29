@@ -1,0 +1,475 @@
+/* =========================================
+      Complete Shared Stylesheet | IFQ582 Team 03D
+   ========================================= */
+
+
+/* 1. COLOUR PALETTE */
+
+:root {
+    --black: #171717;
+    --red: #C43D32;
+    --yellow: #F5C542;
+    --ochre: #E9D7B5;
+    --cream: #F8F5EE;
+    --white: #FFFFFF;
+    --charcoal: #292929;
+    --muted: #71685D;
+}
+
+
+/* 2. GENERAL PAGE STYLING */
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background-color: var(--cream);
+    color: var(--charcoal);
+    line-height: 1.7;
+    margin: 0;
+}
+
+main {
+    min-height: 70vh;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5 {
+    color: var(--black);
+    line-height: 1.3;
+}
+
+p {
+    color: var(--charcoal);
+}
+
+
+/* 3. NAVIGATION BAR */
+
+.navbar {
+    background-color: var(--black) !important;
+    padding: 16px 6%;
+}
+
+.navbar-brand {
+    color: var(--white) !important;
+    letter-spacing: 1px;
+    font-size: 20px;
+}
+
+.navbar-nav .nav-link {
+    color: #E8E8E8 !important;
+    margin-left: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    transition: color 0.3s ease;
+}
+
+.navbar-nav .nav-link:hover {
+    color: var(--yellow) !important;
+}
+
+.navbar-nav .active .nav-link {
+    color: var(--yellow) !important;
+    font-weight: bold;
+}
+
+
+/* 4. HEADINGS AND TEXT */
+
+.display-4 {
+    font-size: 2.5rem;
+    font-weight: 700;
+}
+
+.text-muted {
+    color: var(--muted) !important;
+}
+
+.text-uppercase {
+    letter-spacing: 1.5px;
+    font-size: 12px;
+}
+
+
+/* 5. LINKS */
+
+a {
+    color: #96352D;
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--black);
+    text-decoration: underline;
+}
+
+
+/* 6. BUTTONS */
+
+.btn {
+    border: 1.5px solid var(--black);
+    border-radius: 5px;
+    padding: 10px 20px;
+    font-weight: 600;
+    font-size: 14px;
+    transition: all 0.2s ease-in-out;
+}
+
+/* Dark buttons */
+
+.btn-dark {
+    background-color: var(--black);
+    border-color: var(--black);
+    color: var(--white);
+}
+
+.btn-dark:hover {
+    background-color: var(--red);
+    border-color: var(--red);
+    color: var(--white);
+}
+
+/* Outlined buttons */
+
+.btn-outline-dark {
+    background-color: transparent;
+    border: 1.5px solid var(--black);
+    color: var(--black);
+}
+
+.btn-outline-dark:hover {
+    background-color: var(--black);
+    border-color: var(--black);
+    color: var(--white);
+}
+
+.search-button {
+    height: 38px;
+    line-height: 1;
+    padding-top: 7px;
+    padding-bottom: 9px;
+}
+
+/* Secondary outlined buttons */
+
+.btn-outline-secondary {
+    border: 1.5px solid #71685D;
+    color: var(--charcoal);
+    background-color: transparent;
+}
+
+.btn-outline-secondary:hover {
+    background-color: var(--charcoal);
+    border-color: var(--charcoal);
+    color: var(--white);
+}
+
+/* Keyboard accessibility */
+
+.btn:focus {
+    box-shadow: 0 0 0 3px rgba(245, 197, 66, 0.4);
+}
+
+
+/* 7. CARDS */
+
+.card {
+    border: 1px solid #DED8CC;
+    border-radius: 8px;
+    background-color: var(--white);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.04);
+    overflow: hidden;
+}
+
+.card-header {
+    background-color: var(--ochre);
+    color: var(--black);
+    border-bottom: 1px solid #DED8CC;
+}
+
+
+/* 8. TABLES */
+
+.table {
+    background-color: var(--white);
+    color: var(--charcoal);
+}
+
+.table th {
+    background-color: #F0E9DC;
+    color: var(--black);
+    font-weight: bold;
+}
+
+.table td,
+.table th {
+    padding: 12px;
+    vertical-align: middle;
+}
+
+.table-bordered td,
+.table-bordered th {
+    border-color: #DED8CC;
+}
+
+
+/* 9. BADGES AND ACCESS STATUS */
+
+.badge-danger {
+    background-color: var(--red);
+    color: var(--white);
+}
+
+.badge-warning {
+    background-color: var(--yellow);
+    color: var(--black);
+}
+
+/* Restricted access badge */
+
+.restricted-badge {
+    background-color: var(--red);
+    color: var(--white);
+    border: 1px solid #922B24;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 4px;
+    letter-spacing: 0.3px;
+}
+
+/* 10. BREADCRUMB NAVIGATION */
+
+.breadcrumb {
+    background-color: #F0E9DC !important;
+    border-radius: 5px;
+    font-size: 13px;
+}
+
+.breadcrumb-item.active {
+    color: var(--muted);
+}
+
+
+/* 11. IMAGE PLACEHOLDER */
+
+.image-placeholder {
+    min-height: 300px;
+    height: 100%;
+    background-color: #E9E3D8;
+    border: 2px dashed #B8AA95;
+    border-radius: 8px;
+    color: var(--muted);
+}
+
+
+/* 12. CULTURAL NOTICE */
+
+.cultural-notice {
+    background-color: var(--ochre);
+    border-left: 6px solid var(--red);
+    border-radius: 5px;
+}
+
+.cultural-notice h2,
+.cultural-notice h3 {
+    color: var(--black);
+}
+
+
+/* 13. FORMS */
+
+.form-control {
+    border: 1px solid #CFC6B8;
+    border-radius: 5px;
+    padding: 10px;
+}
+
+.form-control:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 0.2rem rgba(196, 61, 50, 0.15);
+}
+
+label {
+    font-weight: 600;
+    color: var(--black);
+}
+
+
+/* 14. FOOTER GENERAL STYLING */
+
+.site-footer {
+    background-color: var(--black) !important;
+    border-top: 5px solid var(--red);
+    margin-top: 30px;
+}
+
+.site-footer p,
+.site-footer small {
+    color: var(--white);
+}
+
+
+/* 15. FOOTER ALIGNMENT */
+
+/* Homepage: left aligned */
+
+.home-footer {
+    text-align: left;
+    padding-left: 6% !important;
+}
+
+/* Collection item and item review: right aligned */
+
+.inner-footer {
+    text-align: right;
+    padding-right: 6% !important;
+}
+
+/* Inner page footer note */
+.inner-footer small {
+    font-size: 10px;
+    color: #FFFFFF73;
+}
+
+/* 16. HOMEPAGE SECTIONS */
+
+.hero-section {
+    background-color: var(--ochre);
+    border-left: 7px solid var(--red);
+    padding: 45px;
+    border-radius: 6px;
+}
+
+.hero-section h1 {
+    color: var(--black);
+}
+
+.section-heading {
+    border-bottom: 3px solid var(--yellow);
+    display: inline-block;
+    padding-bottom: 8px;
+}
+
+
+/* 17. RESPONSIVE DESIGN */
+
+@media (max-width: 767px) {
+
+    .display-4 {
+        font-size: 2rem;
+    }
+
+    .hero-section {
+        padding: 25px;
+    }
+
+    .navbar {
+        padding: 12px 4%;
+    }
+
+    .navbar-nav .nav-link {
+        margin-left: 0;
+        padding: 10px 0;
+    }
+
+    .image-placeholder {
+        min-height: 220px;
+    }
+
+    .table {
+        font-size: 13px;
+    }
+
+    main.container {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+
+    .home-footer {
+        padding-left: 5% !important;
+    }
+
+    .inner-footer {
+        padding-right: 5% !important;
+    }
+
+}
+
+
+/* 18. HOMEPAGE SECTION BACKGROUNDS */
+
+/* General homepage sections */
+.home-section {
+    padding: 45px 0;
+    border-bottom: 1px solid #DED8CC;
+}
+
+/* Search */
+.home-section-search {
+    background-color: var(--cream);
+}
+
+/* About the Collection */
+.home-section-about {
+    background-color: #F0E9DC;
+}
+
+/* Collection Categories */
+.home-section-collections {
+    background-color: var(--cream);
+}
+
+/* Featured Collection Item */
+.home-section-featured {
+    background-color: #F0E9DC;
+}
+
+/* Cultural Care and Access */
+.home-section-access-information {
+    background-color: var(--cream);
+    border-bottom: none;
+}
+
+/* Section headings */
+.home-section h2 {
+    margin-bottom: 20px;
+    font-weight: 700;
+}
+
+/* Mobile spacing */
+@media (max-width: 767px) {
+    .home-section {
+        padding: 30px 0;
+    }
+}
+
+/* 19. BACK TO TOP BUTTON */
+
+html {
+    scroll-behavior: smooth;
+}
+
+.back-to-top {
+    position: fixed;
+    bottom: 125px;
+    right: 25px;
+    background-color: var(--black);
+    color: var(--white);
+    padding: 10px 18px;
+    border-radius: 5px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--yellow);
+    z-index: 1000;
+    transition: background-color 0.3s ease;
+}
+
+.back-to-top:hover {
+    background-color: var(--red);
+    color: var(--white);
+    text-decoration: none;
+}
