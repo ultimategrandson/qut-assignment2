@@ -1,0 +1,1 @@
+mariadb -u library -plibrary library < project/database.sql
