@@ -1,17 +1,19 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, session
+from flask import Blueprint, request, render_template, redirect, url_for, flash, session
 
 from project import models
 from project.forms import LoginForm
 
-main = Blueprint('main', __name__)
+main = Blueprint("main", __name__)
+
+PAGE_SIZE = 10
 
 # Landing page
-@main.route('/')
+@main.route("/")
 def index():
     return render_template("index.html")
 
 # Login page
-@main.route('/login', methods=["GET", "POST"])
+@main.route("/login", methods=["GET", "POST"])
 def login():
     form = LoginForm()
 
@@ -28,7 +30,34 @@ def login():
     return render_template("login.html", form=form)
 
 # Logout
-@main.route('/logout', methods=["GET", "POST"])
+@main.route("/logout", methods=["GET", "POST"])
 def logout():
     session.clear()
     return redirect(url_for("main.index"))
+
+@main.route("/articles")
+def articles():
+    collectionIds = _none_if_empty(request.args.getlist("col", int))
+    metadataIds = _none_if_empty(request.args.getlist("met", int))
+    statuses = _none_if_empty(request.args.getlist("status"))
+    page = request.args.get("page", 1, int)
+
+    if session.get("user_id") is None:
+        statuses = [models.ArticleStatus.PUBLIC] # Public only because user is not signed in
+    
+    articles = models.get_all_articles(collectionIds, statuses, metadataIds, (page - 1) * PAGE_SIZE, PAGE_SIZE)
+
+    return render_template("articles.html",
+                           articles=articles,
+                           collections=models.get_collections(),
+                           metadata=models.get_metadata(),
+                           statuses=list(models.ArticleStatus),
+                           selected_collections=collectionIds or [],
+                           selected_tags=metadataIds or [],
+                           selected_statuses=statuses)
+
+def _none_if_empty(list):
+    if len(list) == 0:
+        return None
+
+    return list

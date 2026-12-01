@@ -19,8 +19,6 @@ CREATE TABLE metadata_type (
     `name`              VARCHAR(200) NOT NULL UNIQUE
 );
 
--- Removing a metadata type removes its values (subject to the
--- article_review_metadata restriction below).
 CREATE TABLE metadata (
     id                  INT AUTO_INCREMENT PRIMARY KEY,
     metadata_type_id    INT NOT NULL,
@@ -43,7 +41,7 @@ CREATE TABLE `user` (
     `name`              VARCHAR(200) NOT NULL,
     email               VARCHAR(200) NOT NULL UNIQUE,
     username            VARCHAR(50) NOT NULL UNIQUE,
-    password_hash       VARCHAR(255) NOT NULL, -- werkzeug scrypt hashes are ~160 chars
+    password_hash       VARCHAR(255) NOT NULL,
     FOREIGN KEY (user_group_id) REFERENCES user_group(id)
 );
 
@@ -70,6 +68,7 @@ CREATE TABLE article (
     public_notes        TEXT,
     private_notes       TEXT,
     file_attachment     VARCHAR(255) NOT NULL,
+    `status`            ENUM('review_requested', 'pending_review', 'pending_approval', 'public', 'private') NOT NULL,
     FOREIGN KEY (collection_id) REFERENCES `collection`(id) ON DELETE CASCADE
 );
 
@@ -81,7 +80,6 @@ CREATE TABLE article_metadata (
     FOREIGN KEY (metadata_id) REFERENCES metadata(id) ON DELETE CASCADE
 );
 
--- One review per article (0..1). Reviews are immutable once submitted.
 CREATE TABLE article_review (
     id                  INT AUTO_INCREMENT PRIMARY KEY,
     article_id          INT NOT NULL UNIQUE,
@@ -93,9 +91,6 @@ CREATE TABLE article_review (
     FOREIGN KEY (reviewed_by) REFERENCES `user`(id)
 );
 
--- Metadata amendments proposed by a reviewer.
--- metadata FK has no cascade: a metadata value (or type) cannot be removed
--- while a review uses it.
 CREATE TABLE article_review_metadata (
     article_review_id   INT NOT NULL,
     metadata_id         INT NOT NULL,
@@ -149,10 +144,10 @@ INSERT INTO `collection` (id, `name`) VALUES
     (2, 'Collection B'),
     (3, 'Collection C');
 
-INSERT INTO article (id, collection_id, added_date, article_date, title, `description`, public_notes, private_notes, file_attachment) VALUES
-    (1, 1, '2026-06-15', '1965-03-12', 'Canoe',           'This is a picture of a canoe', 'Made from a tree', NULL,                    'img1.jpg'),
-    (2, 2, '2026-06-20', '1972-09-04', 'Secret ceremony', 'Something',                    NULL,               'Should remain private', 'img2.jpg'),
-    (3, 3, '2026-06-10', '1988-11-21', 'Artwork',         'This is some art',             'Drawn with paint', NULL,                    'img3.jpg');
+INSERT INTO article (id, collection_id, added_date, article_date, title, `description`, public_notes, private_notes, file_attachment, `status`) VALUES
+    (1, 1, '2026-06-15', '1965-03-12', 'Canoe',           'This is a picture of a canoe', 'Made from a tree', NULL,                    'img1.jpg', 'pending_approval'),
+    (2, 2, '2026-06-20', '1972-09-04', 'Secret ceremony', 'Something',                    NULL,               'Should remain private', 'img2.jpg', 'private'),
+    (3, 3, '2026-06-10', '1988-11-21', 'Artwork',         'This is some art',             'Drawn with paint', NULL,                    'img3.jpg', 'public');
 
 INSERT INTO article_metadata (article_id, metadata_id) VALUES
     (1, 1), (1, 4), (1, 5),

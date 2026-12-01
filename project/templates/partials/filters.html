@@ -1,0 +1,48 @@
+<div class="row mb-4">
+    <div class="col d-flex gap-1">
+        <!-- Collections -->
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                aria-expanded="false">
+                Collections
+            </button>
+            <ul class="dropdown-menu p-2">
+                {% for c in collections %}
+                    <li>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" value="{{ c.id }}" id="collection">
+                            <label class="form-check-label" for="collection">{{ c.name }}</label>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <!-- Metadata -->
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                aria-expanded="false">
+                Tags
+            </button>
+            {% include "partials/metadata.html" %}
+        </div>
+
+        <!-- Status -->
+        <div class="dropdown">
+            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                aria-expanded="false">
+                Status
+            </button>
+            <ul class="dropdown-menu p-2">
+                {% for s in statuses %}
+                    <li>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" value="{{ s }}" id="status">
+                            <label class="form-check-label" for="status">{{ s }}</label>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
