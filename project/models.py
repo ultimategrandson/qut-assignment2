@@ -33,11 +33,12 @@ def get_collections():
 
 # Articles
 class ArticleStatus(Enum):
-    PUBLIC = "public"
-    REVIEW_REQUESTED = "review_requested"  
-    PENDING_REVIEW = "pending_review"
-    PENDING_APPROVAL = "pending_approval"
-    PRIVATE = "private"
+    PUBLIC = "public" # Available to view in-full to the public
+    PRIVATE = "private" # Available to public upon request
+    RESTRICTED = "restricted" # Restricted, a review has decided that the article should not be public
+    REVIEW_REQUESTED = "review_requested" # A review has been requested
+    PENDING_REVIEW = "pending_review" # A review is pending
+    PENDING_APPROVAL = "pending_approval" # A review is pending approval after a review
 
     @property
     def label(self):

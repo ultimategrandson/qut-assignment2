@@ -14,8 +14,9 @@
                     {% for c in collections %}
                     <li>
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" value="{{ c.id }}" name="col" id="col-{{ c.id }}"
-                                onchange="this.form.submit()" {% if c.id in selected_collections %}checked{% endif %}>
+                            <input class="form-check-input" type="checkbox" value="{{ c.id }}" name="col"
+                                id="col-{{ c.id }}" onchange="this.form.submit()" {% if c.id in selected_collections
+                                %}checked{% endif %}>
                             <label class="form-check-label" for="col-{{ c.id }}">{{ c.name }}</label>
                         </div>
                     </li>
@@ -33,7 +34,6 @@
             </div>
 
             <!-- Status -->
-            {% if session.get("user_id") %}
             <div class="dropdown">
                 <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
                     aria-expanded="false">
@@ -41,17 +41,20 @@
                 </button>
                 <ul class="dropdown-menu p-2">
                     {% for s in statuses %}
-                    <li>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" value="{{ s.value }}" name="status" id="status-{{ s.value }}"
-                                onchange="this.form.submit()" {% if s.value in selected_statuses %}checked{% endif %}>
-                            <label class="form-check-label" for="status-{{ s.value }}">{{ s.label }}</label>
-                        </div>
-                    </li>
+                        {% if not session.get("user_id") and s.value == "restricted" %}
+                        {% else %}
+                        <li>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" value="{{ s.value }}" name="status"
+                                    id="status-{{ s.value }}" onchange="this.form.submit()" {% if s.value in
+                                    selected_statuses %}checked{% endif %}>
+                                <label class="form-check-label" for="status-{{ s.value }}">{{ s.label }}</label>
+                            </div>
+                        </li>
+                        {% endif %}
                     {% endfor %}
                 </ul>
             </div>
-            {% endif %}
         </div>
     </form>
 </div>

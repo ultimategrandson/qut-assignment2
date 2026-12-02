@@ -43,9 +43,15 @@ def articles():
     metadataIds = _none_if_empty(request.args.getlist("met", int))
     statuses = _none_if_empty(request.args.getlist("status", models.ArticleStatus))
     page = request.args.get("page", 1, int)
+    selected_statuses = [s.value for s in statuses or []]
 
+    # Public should be able to view article title/description/etc for all statuses except for Restricted items on the main page. 
     if session.get("user_id") is None:
-        statuses = [models.ArticleStatus.PUBLIC] # Public only because user is not signed in
+        allowed = [s for s in models.ArticleStatus if s != models.ArticleStatus.RESTRICTED]
+        if statuses is None:
+            statuses = allowed
+        else:
+            statuses = [s for s in statuses if s in allowed] or allowed
 
     total = models.get_article_count(collectionIds, statuses, metadataIds)
     total_pages = max(1, math.ceil(total / PAGE_SIZE))
@@ -60,7 +66,7 @@ def articles():
                            statuses=list(models.ArticleStatus),
                            selected_collections=collectionIds or [],
                            selected_metadata=metadataIds or [],
-                           selected_statuses=[s.value for s in statuses or []],
+                           selected_statuses=selected_statuses,
                            metadata_submit=True,
                            page=page,
                            total_pages=total_pages)
