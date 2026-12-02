@@ -1,3 +1,5 @@
+import math
+
 from flask import Blueprint, request, render_template, redirect, url_for, flash, session
 
 from project import models
@@ -10,7 +12,7 @@ PAGE_SIZE = 10
 # Landing page
 @main.route("/")
 def index():
-    return render_template("index.html")
+    return articles()
 
 # Login page
 @main.route("/login", methods=["GET", "POST"])
@@ -39,12 +41,16 @@ def logout():
 def articles():
     collectionIds = _none_if_empty(request.args.getlist("col", int))
     metadataIds = _none_if_empty(request.args.getlist("met", int))
-    statuses = _none_if_empty(request.args.getlist("status"))
+    statuses = _none_if_empty(request.args.getlist("status", models.ArticleStatus))
     page = request.args.get("page", 1, int)
 
     if session.get("user_id") is None:
         statuses = [models.ArticleStatus.PUBLIC] # Public only because user is not signed in
-    
+
+    total = models.get_article_count(collectionIds, statuses, metadataIds)
+    total_pages = max(1, math.ceil(total / PAGE_SIZE))
+    page = min(max(page, 1), total_pages)
+
     articles = models.get_all_articles(collectionIds, statuses, metadataIds, (page - 1) * PAGE_SIZE, PAGE_SIZE)
 
     return render_template("articles.html",
@@ -53,8 +59,11 @@ def articles():
                            metadata=models.get_metadata(),
                            statuses=list(models.ArticleStatus),
                            selected_collections=collectionIds or [],
-                           selected_tags=metadataIds or [],
-                           selected_statuses=statuses)
+                           selected_metadata=metadataIds or [],
+                           selected_statuses=[s.value for s in statuses or []],
+                           metadata_submit=True,
+                           page=page,
+                           total_pages=total_pages)
 
 def _none_if_empty(list):
     if len(list) == 0:

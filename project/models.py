@@ -39,6 +39,17 @@ class ArticleStatus(Enum):
     PENDING_APPROVAL = "pending_approval"
     PRIVATE = "private"
 
+    @property
+    def label(self):
+        return self.value.replace("_", " ").capitalize()
+
+    @property
+    def badge(self):
+        return {
+            ArticleStatus.PUBLIC: "success",
+            ArticleStatus.PRIVATE: "secondary",
+        }.get(self, "warning")
+
 @dataclass
 class MetadataItem:
     id: int
@@ -64,13 +75,9 @@ class Article:
 def _add_params(lst):
     return ", ".join(["%s"] * len(lst))
 
-def _get_articles(collectionIds: list[int] | None, 
-                 statuses: list[ArticleStatus] | None, 
-                 metadataIds: list[int] | None,  
-                 offset: int = 0, 
-                 count: int = 100):
-
-    # Build the filter
+def _build_filter(collectionIds: list[int] | None,
+                  statuses: list[ArticleStatus] | None,
+                  metadataIds: list[int] | None):
     query = ""
     params = []
 
@@ -89,19 +96,27 @@ def _get_articles(collectionIds: list[int] | None,
         
         params += metadataIds
 
+    if len(query) == 0:
+        return "", []
+
+    return f" WHERE {query[:-5]}", params
+
+def _get_articles(collectionIds: list[int] | None,
+                 statuses: list[ArticleStatus] | None,
+                 metadataIds: list[int] | None,
+                 offset: int = 0,
+                 count: int = 100):
+
+    where, params = _build_filter(collectionIds, statuses, metadataIds)
+
     selectArticles = ("SELECT article.*, collection.name AS collection_name "
     "FROM article JOIN collection ON collection.id = article.collection_id")
-    
+
     # Execute
     with mysql.connection.cursor() as articleCursor:
         # Articles
-        if len(query) == 0:
-            articleCursor.execute(f"{selectArticles} ORDER BY added_date DESC LIMIT %s OFFSET %s", 
-                        (count, offset))
-        else:
-            articleCursor.execute(f"{selectArticles} WHERE {query[:-5]} " +
-                        "ORDER BY added_date DESC LIMIT %s OFFSET %s", 
-                        params + [count, offset])
+        articleCursor.execute(f"{selectArticles}{where} ORDER BY added_date DESC LIMIT %s OFFSET %s",
+                    params + [count, offset])
 
         page: list[Article] = []
         
@@ -127,11 +142,20 @@ def get_public_articles(collectionIds: list[int] | None, metadataIds: list[int] 
                         offset = 0, count = 100):
     return _get_articles(collectionIds, (ArticleStatus.PUBLIC,), metadataIds, offset, count)
 
-def get_all_articles(collectionIds: list[int] | None, 
-                     statuses: list[int] | None, 
-                     metadataIds: list[int] | None, 
+def get_all_articles(collectionIds: list[int] | None,
+                     statuses: list[ArticleStatus] | None,
+                     metadataIds: list[int] | None,
                      offset = 0, count = 100):
     return _get_articles(collectionIds, statuses, metadataIds, offset, count)
+
+def get_article_count(collectionIds: list[int] | None,
+                   statuses: list[ArticleStatus] | None,
+                   metadataIds: list[int] | None) -> int:
+    where, params = _build_filter(collectionIds, statuses, metadataIds)
+
+    with mysql.connection.cursor() as cur:
+        cur.execute(f"SELECT COUNT(*) AS total FROM article{where}", params)
+        return cur.fetchone()["total"]
 
 # Metadata
 def get_article_metadata(articleId: int):

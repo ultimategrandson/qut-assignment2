@@ -1,48 +1,57 @@
 <div class="row mb-4">
-    <div class="col d-flex gap-1">
-        <!-- Collections -->
-        <div class="dropdown">
-            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                aria-expanded="false">
-                Collections
-            </button>
-            <ul class="dropdown-menu p-2">
-                {% for c in collections %}
+    <form method="get" action="{{ url_for('main.articles') }}">
+        <div class="col d-flex gap-1">
+
+            <input type="hidden" name="page" value="1" />
+
+            <!-- Collections -->
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                    Collections
+                </button>
+                <ul class="dropdown-menu p-2">
+                    {% for c in collections %}
                     <li>
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" value="{{ c.id }}" id="collection">
-                            <label class="form-check-label" for="collection">{{ c.name }}</label>
+                            <input class="form-check-input" type="checkbox" value="{{ c.id }}" name="col" id="col-{{ c.id }}"
+                                onchange="this.form.submit()" {% if c.id in selected_collections %}checked{% endif %}>
+                            <label class="form-check-label" for="col-{{ c.id }}">{{ c.name }}</label>
                         </div>
                     </li>
-                {% endfor %}
-            </ul>
-        </div>
+                    {% endfor %}
+                </ul>
+            </div>
 
-        <!-- Metadata -->
-        <div class="dropdown">
-            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                aria-expanded="false">
-                Tags
-            </button>
-            {% include "partials/metadata.html" %}
-        </div>
+            <!-- Metadata -->
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                    Tags
+                </button>
+                {% include "partials/metadata.html" %}
+            </div>
 
-        <!-- Status -->
-        <div class="dropdown">
-            <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                aria-expanded="false">
-                Status
-            </button>
-            <ul class="dropdown-menu p-2">
-                {% for s in statuses %}
+            <!-- Status -->
+            {% if session.get("user_id") %}
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                    aria-expanded="false">
+                    Status
+                </button>
+                <ul class="dropdown-menu p-2">
+                    {% for s in statuses %}
                     <li>
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" value="{{ s }}" id="status">
-                            <label class="form-check-label" for="status">{{ s }}</label>
+                            <input class="form-check-input" type="checkbox" value="{{ s.value }}" name="status" id="status-{{ s.value }}"
+                                onchange="this.form.submit()" {% if s.value in selected_statuses %}checked{% endif %}>
+                            <label class="form-check-label" for="status-{{ s.value }}">{{ s.label }}</label>
                         </div>
                     </li>
-                {% endfor %}
-            </ul>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
         </div>
-    </div>
+    </form>
 </div>
