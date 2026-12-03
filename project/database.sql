@@ -124,10 +124,10 @@ INSERT INTO metadata (id, metadata_type_id, `value`) VALUES
     (4, 2, 'Male'),
     (5, 2, 'Female');
 
-INSERT INTO user_group (id, `name`, can_review_articles, can_manage_articles, can_manage_users) VALUES
-    (1, 'Library Admin', 0, 1, 1),
-    (2, 'Reviewers',     1, 0, 0),
-    (3, 'Digitizers',    0, 1, 0);
+INSERT INTO user_group (id, `name`, can_review_articles, can_manage_articles, can_manage_users, can_view_restricted) VALUES
+    (1, 'Library Admin', 0, 1, 1, 1),
+    (2, 'Reviewers',     1, 0, 0, 1),
+    (3, 'Digitizers',    0, 1, 0, 0);
 
 INSERT INTO `user` (id, user_group_id, `name`, email, username, password_hash) VALUES
     (1, 1, 'Bob Blobson',     'bob@example.com',   'bob', 'scrypt:32768:8:1$AR6tFD6bFJDZH1xb$7110a433e2f8fb417d5f6699d179d31f5d7fd99ca1cd634656e281ecb469e138d7066c624d1946bc7c160ccbd2931b93ee29417b985af48fac5777a7f4791f46'), -- password: bob1
