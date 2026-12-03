@@ -5,22 +5,42 @@ from enum import Enum
 from . import mysql
 
 # Login
-def get_user_by_email(email):
+@dataclass
+class User:
+    id: int
+    name: int
+    email: str
+    username: str
+    can_review_articles: bool # If true, User is allowed to review articles (see articles awaiting review)
+    can_manage_articles: bool # If true, User is allowed to manage articles (add, remove, edit and approve)
+    can_manage_users: bool # If true, User is allowed to edit users
+    can_view_restricted: bool # If true, User is allowed to see restricted articles
+
+def get_user_by_email(email: str):
     with mysql.connection.cursor() as cur:
         cur.execute(
-            "SELECT id, name, email, username, password_hash, user_group_id FROM user WHERE email = %s",
+            "SELECT user.id, user.name, user.email, user.username, user.password_hash, can_review_articles, can_manage_articles, can_manage_users, can_view_restricted, user_group.name AS group_name FROM user JOIN user_group ON user_group.id = user.user_group_id WHERE email = %s",
             (email,),
         )
 
         user = cur.fetchone()
 
-        return user
+        if user is None:
+            return None, None
 
-def check_login(email, password):
-    user = get_user_by_email(email)
+        return user["password_hash"], User(id=user["id"],
+            name=user["name"],
+            email=user["email"],
+            username=user["username"],
+            can_review_articles=user["can_review_articles"],
+            can_manage_articles=user["can_manage_articles"],
+            can_manage_users=user["can_manage_users"],
+            can_view_restricted=user["can_view_restricted"])
 
-    if user and check_password_hash(user["password_hash"], password):
-        user.pop("password_hash")
+def check_login(email: str, password: str):
+    password_hash, user = get_user_by_email(email)
+
+    if user and check_password_hash(password_hash, password):
         return user
 
     return None
@@ -73,6 +93,7 @@ class Article:
     status: ArticleStatus
     metadata: list[MetadataItem]
 
+# Home page (filtering)
 def _add_params(lst):
     return ", ".join(["%s"] * len(lst))
 

@@ -23,8 +23,12 @@ def login():
         user = models.check_login(form.email.data, form.password.data)
 
         if user:
-            session["user_id"] = user["id"]
-            session["user_name"] = user["name"]
+            session["user_id"] = user.id
+            session["user_name"] = user.username
+            session["can_review_articles"] = user.can_review_articles
+            session["can_manage_articles"] = user.can_manage_articles
+            session["can_manage_users"] = user.can_manage_users
+            session["can_view_restricted"] = user.can_view_restricted
             return redirect(url_for("main.index"))
 
         flash("Invalid email address or password", "danger")

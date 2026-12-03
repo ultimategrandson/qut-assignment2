@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS library;
-USE library;
+CREATE DATABASE IF NOT EXISTS `library`;
+USE `library`;
 
 DROP TABLE IF EXISTS article_review_metadata;
 DROP TABLE IF EXISTS article_review;
@@ -32,7 +32,8 @@ CREATE TABLE user_group (
     `name`              VARCHAR(50) NOT NULL UNIQUE,
     can_review_articles BOOLEAN NOT NULL DEFAULT 0,
     can_manage_articles BOOLEAN NOT NULL DEFAULT 0,
-    can_manage_users    BOOLEAN NOT NULL DEFAULT 0
+    can_manage_users    BOOLEAN NOT NULL DEFAULT 0,
+    can_view_restricted BOOLEAN NOT NULL DEFAULT 0
 );
 
 CREATE TABLE `user` (
@@ -68,7 +69,7 @@ CREATE TABLE article (
     public_notes        TEXT,
     private_notes       TEXT,
     file_attachment     VARCHAR(255) NOT NULL,
-    `status`            ENUM('review_requested', 'pending_review', 'pending_approval', 'public', 'private') NOT NULL,
+    `status`            ENUM('review_requested', 'pending_review', 'pending_approval', 'public', 'private', 'restricted') NOT NULL,
     FOREIGN KEY (collection_id) REFERENCES `collection`(id) ON DELETE CASCADE
 );
 
@@ -100,7 +101,6 @@ CREATE TABLE article_review_metadata (
     FOREIGN KEY (metadata_id) REFERENCES metadata(id) ON DELETE RESTRICT
 );
 
--- One approval per article (0..1). is_public is the final outcome.
 CREATE TABLE article_approval (
     id                  INT AUTO_INCREMENT PRIMARY KEY,
     article_id          INT NOT NULL UNIQUE,
