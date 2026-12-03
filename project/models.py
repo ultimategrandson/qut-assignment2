@@ -172,9 +172,14 @@ def get_all_articles(collectionIds: list[int] | None,
 
 def get_article_count(collectionIds: list[int] | None,
                    statuses: list[ArticleStatus] | None,
-                   metadataIds: list[int] | None) -> int:
+                   metadataIds: list[int] | None,
+                   search_term: str | None = None) -> int:
     where, params = _build_filter(collectionIds, statuses, metadataIds)
-
+    if search_term:
+        clause = "(title LIKE %s OR description LIKE %s OR public_notes LIKE %s)"
+        where = (where + " AND " if where else " WHERE ") + clause
+        term = f"%{search_term}%"
+        params += [term, term, term]
     with mysql.connection.cursor() as cur:
         cur.execute(f"SELECT COUNT(*) AS total FROM article{where}", params)
         return cur.fetchone()["total"]
@@ -223,3 +228,179 @@ def get_metadata():
 #    with mysql.connection.cursor() as cur:
 #        cur.execute("SELECT id, name FROM metadata_type")
 #        return cur.fetchall()
+
+# Single article and assessment records
+def get_article(article_id: int):
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            """SELECT article.*, collection.name AS collection_name
+               FROM article JOIN collection ON collection.id=article.collection_id
+               WHERE article.id=%s""",
+            (article_id,)
+        )
+        row = cur.fetchone()
+    if not row:
+        return None
+    return Article(
+        row["id"], row["collection_id"], row["collection_name"],
+        row["added_date"], row["article_date"], row["title"],
+        row["description"], row["public_notes"], row["private_notes"],
+        row["file_attachment"], ArticleStatus(row["status"]),
+        get_article_metadata(row["id"])
+    )
+
+
+def search_articles(collectionIds=None, statuses=None, metadataIds=None,
+                    search_term=None, offset=0, count=100):
+    where, params = _build_filter(collectionIds, statuses, metadataIds)
+    if search_term:
+        clause = "(article.title LIKE %s OR article.description LIKE %s OR article.public_notes LIKE %s)"
+        if where:
+            where += " AND " + clause
+        else:
+            where = " WHERE " + clause
+        term = f"%{search_term}%"
+        params += [term, term, term]
+    sql = ("SELECT article.*, collection.name AS collection_name "
+           "FROM article JOIN collection ON collection.id = article.collection_id")
+    with mysql.connection.cursor() as cur:
+        cur.execute(f"{sql}{where} ORDER BY added_date DESC LIMIT %s OFFSET %s",
+                    params + [count, offset])
+        result = []
+        for row in cur.fetchall():
+            result.append(Article(
+                row["id"], row["collection_id"], row["collection_name"],
+                row["added_date"], row["article_date"], row["title"],
+                row["description"], row["public_notes"], row["private_notes"],
+                row["file_attachment"], ArticleStatus(row["status"]),
+                get_article_metadata(row["id"])
+            ))
+        return result
+
+
+def create_article(collection_id, title, description, public_notes,
+                   private_notes, file_attachment, article_date, metadata_ids):
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            """INSERT INTO article
+               (collection_id, title, description, public_notes, private_notes,
+                file_attachment, article_date, status)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, 'pending_review')""",
+            (collection_id, title, description, public_notes, private_notes,
+             file_attachment, article_date or None)
+        )
+        article_id = cur.lastrowid
+        for metadata_id in metadata_ids:
+            cur.execute("INSERT INTO article_metadata (article_id, metadata_id) VALUES (%s, %s)",
+                        (article_id, metadata_id))
+    mysql.connection.commit()
+    return article_id
+
+
+def update_article(article_id, collection_id, title, description, public_notes,
+                   private_notes, file_attachment, article_date, metadata_ids):
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            """UPDATE article SET collection_id=%s, title=%s, description=%s,
+               public_notes=%s, private_notes=%s, file_attachment=%s,
+               article_date=%s WHERE id=%s""",
+            (collection_id, title, description, public_notes, private_notes,
+             file_attachment, article_date or None, article_id)
+        )
+        cur.execute("DELETE FROM article_metadata WHERE article_id=%s", (article_id,))
+        for metadata_id in metadata_ids:
+            cur.execute("INSERT INTO article_metadata (article_id, metadata_id) VALUES (%s, %s)",
+                        (article_id, metadata_id))
+    mysql.connection.commit()
+
+
+def delete_article(article_id):
+    with mysql.connection.cursor() as cur:
+        cur.execute("DELETE FROM article WHERE id=%s", (article_id,))
+    mysql.connection.commit()
+
+
+def get_article_review(article_id):
+    with mysql.connection.cursor() as cur:
+        cur.execute("""SELECT article_review.*, user.name AS reviewer_name
+                       FROM article_review JOIN user ON user.id=article_review.reviewed_by
+                       WHERE article_id=%s""", (article_id,))
+        return cur.fetchone()
+
+
+def get_article_approval(article_id):
+    with mysql.connection.cursor() as cur:
+        cur.execute("""SELECT article_approval.*, user.name AS approver_name
+                       FROM article_approval JOIN user ON user.id=article_approval.approved_by
+                       WHERE article_id=%s""", (article_id,))
+        return cur.fetchone()
+
+
+def submit_article_review(article_id, reviewer_id, notes, is_public,
+                          selected_metadata):
+    current_ids = {item.id for item in get_article_metadata(article_id)}
+    selected_ids = set(selected_metadata)
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            """INSERT INTO article_review
+               (article_id, reviewed_by, review_notes, is_public)
+               VALUES (%s, %s, %s, %s)""",
+            (article_id, reviewer_id, notes, is_public)
+        )
+        review_id = cur.lastrowid
+        for metadata_id in selected_ids - current_ids:
+            cur.execute("""INSERT INTO article_review_metadata
+                           (article_review_id, metadata_id, `action`)
+                           VALUES (%s, %s, 'add')""", (review_id, metadata_id))
+        for metadata_id in current_ids - selected_ids:
+            cur.execute("""INSERT INTO article_review_metadata
+                           (article_review_id, metadata_id, `action`)
+                           VALUES (%s, %s, 'delete')""", (review_id, metadata_id))
+        cur.execute("UPDATE article SET status='pending_approval' WHERE id=%s", (article_id,))
+    mysql.connection.commit()
+
+
+def submit_article_approval(article_id, approver_id, notes, is_public,
+                            collection_id, title, description, public_notes,
+                            private_notes, file_attachment, article_date,
+                            selected_metadata):
+    with mysql.connection.cursor() as cur:
+        review = get_article_review(article_id)
+        if not review:
+            raise ValueError("An article must be reviewed before approval.")
+        cur.execute(
+            """UPDATE article SET collection_id=%s, title=%s, description=%s,
+               public_notes=%s, private_notes=%s, file_attachment=%s,
+               article_date=%s, status=%s WHERE id=%s""",
+            (collection_id, title, description, public_notes, private_notes,
+             file_attachment, article_date or None,
+             "public" if is_public else "private", article_id)
+        )
+        cur.execute("DELETE FROM article_metadata WHERE article_id=%s", (article_id,))
+        for metadata_id in selected_metadata:
+            cur.execute("INSERT INTO article_metadata (article_id, metadata_id) VALUES (%s, %s)",
+                        (article_id, metadata_id))
+        cur.execute(
+            """INSERT INTO article_approval
+               (article_id, approved_by, approval_notes, is_public)
+               VALUES (%s, %s, %s, %s)""",
+            (article_id, approver_id, notes, is_public)
+        )
+    mysql.connection.commit()
+
+
+def get_reviewed_metadata_ids(article_id):
+    current_ids = {item.id for item in get_article_metadata(article_id)}
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            """SELECT metadata_id, `action` FROM article_review_metadata
+               WHERE article_review_id=(SELECT id FROM article_review WHERE article_id=%s)""",
+            (article_id,)
+        )
+        amendments = cur.fetchall()
+    for amendment in amendments:
+        if amendment["action"] == "add":
+            current_ids.add(amendment["metadata_id"])
+        elif amendment["action"] == "delete":
+            current_ids.discard(amendment["metadata_id"])
+    return sorted(current_ids)

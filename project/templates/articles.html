@@ -1,20 +1,32 @@
 {% extends "base.html" %}
-
-{% block title %}Articles{% endblock %}
-
+{% block title %}Collection{% endblock %}
 {% block content %}
 <main class="container py-5">
+    <section class="hero-section mb-5">
+        <p class="text-uppercase mb-2">Academic Library Collection</p>
+        <h1 class="display-4">Indigenous Knowledge Library</h1>
+        <p class="mb-0">Explore collection records and their descriptions, metadata and access conditions. Please respect cultural protocols associated with each item.</p>
+    </section>
+
     {% include "partials/filters.html" %}
 
-    <!-- Articles -->
-    <div class="d-flex flex-wrap gap-4 justify-content-start">
-        {% for article in articles %}
-            {% include "partials/card.html" %}
-        {% else %}
-            <p class="text-muted">No articles found with selected filters.</p>
-        {% endfor %}
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h2 class="h3 mb-0">Collection Items</h2>
+        {% if session.get("can_manage_articles") %}
+        <a class="btn btn-dark" href="{{ url_for('main.add_article') }}">Add Collection Item</a>
+        {% endif %}
     </div>
 
+    <p class="text-muted">{{ articles|length }} item(s) shown on this page.</p>
+    <div class="row g-4">
+        {% for article in articles %}
+        <div class="col-12 col-sm-6 col-lg-4">
+            {% include "partials/card.html" %}
+        </div>
+        {% else %}
+        <div class="col-12"><div class="alert alert-light border">No collection items match your search or filters.</div></div>
+        {% endfor %}
+    </div>
     {% include "partials/pager.html" %}
 </main>
 {% endblock %}

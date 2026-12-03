@@ -1,60 +1,59 @@
-<div class="row mb-4">
-    <form method="get" action="{{ url_for('main.articles') }}">
-        <div class="col d-flex gap-1">
-
-            <input type="hidden" name="page" value="1" />
-
-            <!-- Collections -->
+<form method="get" action="{{ url_for('main.articles') }}" class="filter-panel p-3 mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-12 col-lg-4">
+            <label for="search-term" class="form-label">Search collection</label>
+            <input id="search-term" class="form-control" type="search" name="q"
+                   value="{{ search_term|default('') }}" placeholder="Search title, description or notes">
+        </div>
+        <div class="col-12 col-md-4 col-lg-2">
+            <span class="form-label d-block">Collections</span>
             <div class="dropdown">
-                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                    aria-expanded="false">
-                    Collections
-                </button>
-                <ul class="dropdown-menu p-2">
+                <button class="btn btn-outline-secondary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown">Select collections</button>
+                <div class="dropdown-menu p-3 filter-dropdown">
                     {% for c in collections %}
-                    <li>
-                        <div class="form-check">
-                            <input class="form-check-input" type="checkbox" value="{{ c.id }}" name="col"
-                                id="col-{{ c.id }}" onchange="this.form.submit()" {% if c.id in selected_collections
-                                %}checked{% endif %}>
-                            <label class="form-check-label" for="col-{{ c.id }}">{{ c.name }}</label>
-                        </div>
-                    </li>
-                    {% endfor %}
-                </ul>
-            </div>
-
-            <!-- Metadata -->
-            <div class="dropdown">
-                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                    aria-expanded="false">
-                    Tags
-                </button>
-                {% include "partials/metadata.html" %}
-            </div>
-
-            <!-- Status -->
-            <div class="dropdown">
-                <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown"
-                    aria-expanded="false">
-                    Status
-                </button>
-                <ul class="dropdown-menu p-2">
-                    {% for s in statuses %}
-                        {% if not session.get("user_id") and s.value == "restricted" %}
-                        {% else %}
-                        <li>
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" value="{{ s.value }}" name="status"
-                                    id="status-{{ s.value }}" onchange="this.form.submit()" {% if s.value in
-                                    selected_statuses %}checked{% endif %}>
-                                <label class="form-check-label" for="status-{{ s.value }}">{{ s.label }}</label>
-                            </div>
-                        </li>
-                        {% endif %}
-                    {% endfor %}
-                </ul>
+                    <label class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="col" value="{{ c.id }}" {% if c.id in selected_collections %}checked{% endif %}>
+                        <span class="form-check-label">{{ c.name }}</span>
+                    </label>
+                    {% else %}<span class="small text-muted">No collections available.</span>{% endfor %}
+                </div>
             </div>
         </div>
-    </form>
-</div>
+        <div class="col-12 col-md-4 col-lg-3">
+            <span class="form-label d-block">Metadata</span>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown">Select metadata</button>
+                <div class="dropdown-menu p-3 filter-dropdown">
+                    {% for item in metadata %}
+                    <label class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="met" value="{{ item.id }}" {% if item.id in selected_metadata %}checked{% endif %}>
+                        <span class="form-check-label">{{ item.type_name }}: {{ item.value }}</span>
+                    </label>
+                    {% else %}<span class="small text-muted">No metadata available.</span>{% endfor %}
+                </div>
+            </div>
+        </div>
+        {% if session.get("can_manage_articles") or session.get("can_review_articles") %}
+        <div class="col-12 col-md-4 col-lg-2">
+            <span class="form-label d-block">Access status</span>
+            <div class="dropdown">
+                <button class="btn btn-outline-secondary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown">Select status</button>
+                <div class="dropdown-menu p-3 filter-dropdown">
+                    {% for status in statuses %}
+                    {% if session.get("can_manage_articles") or status.value in ["public", "pending_review"] %}
+                    <label class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" name="status" value="{{ status.value }}" {% if status.value in selected_statuses %}checked{% endif %}>
+                        <span class="form-check-label">{{ status.label }}</span>
+                    </label>
+                    {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        <div class="col-12 col-lg-1 d-grid">
+            <button class="btn btn-dark" type="submit">Search</button>
+        </div>
+    </div>
+    <div class="mt-3"><a href="{{ url_for('main.articles') }}" class="small">Clear filters</a></div>
+</form>

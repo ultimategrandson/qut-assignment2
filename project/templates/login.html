@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Articles{% endblock %}
+{% block title %}Sign In{% endblock %}
 
 {% block content %}
 
@@ -27,7 +27,7 @@
             {% for e in form.password.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
         </div>
 
-        {{ form.submit(class="btn btn-primary") }}
+        {{ form.submit(class="btn btn-dark") }}
     </form>
 </main>
 

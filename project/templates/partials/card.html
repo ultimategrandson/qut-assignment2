@@ -1,29 +1,33 @@
-<div class="card" style="width: 18rem;">
-    <div class="position-relative">
-        <img src="{{ url_for('static', filename='img/' ~ article.file_url) }}" class="card-img-top object-fit-cover"
-            style="max-height: 16rem;" alt="{{ article.title }}" />
-        <div class="badge rounded-pill text-bg-{{ article.status.badge }} position-absolute top-0 end-0 m-2">
-            {{ article.status.label }}
-        </div>
-    </div>
+<article class="card collection-card h-100">
+    {% if article.file_url and article.file_url != "temp" %}
+    <img src="{{ url_for('static', filename='img/' ~ article.file_url) }}" class="card-img-top collection-image"
+         alt="{{ article.title }}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+    <div class="collection-image image-placeholder align-items-center justify-content-center" style="display:none">Image unavailable</div>
+    {% else %}
+    <div class="collection-image image-placeholder d-flex align-items-center justify-content-center">Collection item</div>
+    {% endif %}
     <div class="card-body d-flex flex-column">
-        <div class="card-text">
-            <strong>{{ article.title }}</strong>
-            <p>{{ article.description }}</p>
-            <small>
-                {% for type_name, items in article.metadata|groupby("type_name") %}
-                    <strong>{{ type_name }}:</strong> {{ items|map(attribute="value")|join(", ") }}{% if not loop.last %};{% endif %}
-                {% else %}
-                    <span class="text-muted">No metadata</span>
-                {% endfor %}
-            </small>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h3 class="h5 mb-0">{{ article.title }}</h3>
+            <span class="badge article-status status-{{ article.status.value }}">{{ article.status.label }}</span>
         </div>
-        <div class="btn-group mt-auto" role="group">
-            <a href="#" class="btn btn-primary">View</a>
-            {% if session.get("user_id") %}
-            <a href="#" class="btn btn-secondary">Approve</a>
-            <a href="#" class="btn btn-secondary">Edit</a>
+        <p class="card-text">{{ (article.description or "No description provided.")|truncate(150) }}</p>
+        <div class="small text-muted mb-3">
+            {% for type_name, items in article.metadata|groupby("type_name") %}
+            <div><strong>{{ type_name }}:</strong> {{ items|map(attribute="value")|join("; ") }}</div>
+            {% else %}<span>No metadata recorded.</span>{% endfor %}
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-auto">
+            <a href="{{ url_for('main.article_details', article_id=article.id) }}" class="btn btn-dark">View Item</a>
+            {% if session.get("can_review_articles") and article.status.value == "pending_review" %}
+            <a href="{{ url_for('main.assess_article', article_id=article.id) }}" class="btn btn-outline-dark">Review</a>
+            {% endif %}
+            {% if session.get("can_manage_articles") %}
+            <a href="{{ url_for('main.edit_article', article_id=article.id) }}" class="btn btn-outline-dark">Edit</a>
+            {% if article.status.value == "pending_approval" %}
+            <a href="{{ url_for('main.approve_article', article_id=article.id) }}" class="btn btn-outline-dark">Approve</a>
+            {% endif %}
             {% endif %}
         </div>
     </div>
-</div>
+</article>
