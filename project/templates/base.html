@@ -17,9 +17,11 @@
             <div class="col"></div>
             <div class="col text-end">
                 {% if session.get("user_id") %}
-                <a href="#">Admin</a> | <a href="{{ url_for('main.logout') }}">Sign Out</a>
+                <a class="text-white border border-light rounded px-2 py-1 text-decoration-none" href="#">Admin</a>
+<span class="text-white mx-1">|</span>
+<a class="text-white border border-light rounded px-2 py-1 text-decoration-none" href="{{ url_for('main.logout') }}">Sign Out</a>
                 {% else %}
-                <a href="{{ url_for('main.login') }}">Sign In</a>
+                <a class="text-white border border-light rounded px-2 py-1 text-decoration-none" href="{{ url_for('main.login') }}">Sign In</a>
                 {% endif %}
             </div>
         </div>
