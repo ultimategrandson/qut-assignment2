@@ -98,6 +98,7 @@ def login():
             session["can_manage_articles"] = bool(user.can_manage_articles)
             session["can_manage_users"] = bool(user.can_manage_users)
             session["can_view_restricted"] = bool(user.can_view_restricted)
+            session["can_request_review"] = bool(user.can_request_review)
             next_url = request.args.get("next", "")
             if next_url.startswith("/") and not next_url.startswith("//"):
                 return redirect(next_url)

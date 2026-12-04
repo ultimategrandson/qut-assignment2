@@ -33,7 +33,8 @@ CREATE TABLE user_group (
     can_review_articles BOOLEAN NOT NULL DEFAULT 0,
     can_manage_articles BOOLEAN NOT NULL DEFAULT 0,
     can_manage_users    BOOLEAN NOT NULL DEFAULT 0,
-    can_view_restricted BOOLEAN NOT NULL DEFAULT 0
+    can_view_restricted BOOLEAN NOT NULL DEFAULT 0,
+    can_request_review  BOOLEAN NOT NULL DEFAULT 0
 );
 
 CREATE TABLE `user` (
@@ -124,16 +125,17 @@ INSERT INTO metadata (id, metadata_type_id, `value`) VALUES
     (4, 2, 'Male'),
     (5, 2, 'Female');
 
-INSERT INTO user_group (id, `name`, can_review_articles, can_manage_articles, can_manage_users, can_view_restricted) VALUES
-    (1, 'Library Admin', 0, 1, 1, 1),
-    (2, 'Reviewers',     1, 0, 0, 1),
-    (3, 'Digitizers',    0, 1, 0, 0);
+INSERT INTO user_group (id, `name`, can_review_articles, can_manage_articles, can_manage_users, can_view_restricted, can_request_review) VALUES
+    (1, 'Library Admin', 0, 1, 1, 1, 0),
+    (2, 'Reviewers',     1, 0, 0, 1, 0),
+    (3, 'Digitizers',    0, 1, 0, 0, 0),
+    (4, 'Public',        0, 0, 0, 0, 1);
 
 INSERT INTO `user` (id, user_group_id, `name`, email, username, password_hash) VALUES
-    (1, 1, 'Bob Blobson',     'bob@example.com',   'bob', 'scrypt:32768:8:1$AR6tFD6bFJDZH1xb$7110a433e2f8fb417d5f6699d179d31f5d7fd99ca1cd634656e281ecb469e138d7066c624d1946bc7c160ccbd2931b93ee29417b985af48fac5777a7f4791f46'), -- password: bob1
-    (2, 2, 'Sue Suez',        'sue@example.com',   'sue', 'scrypt:32768:8:1$H8ksIQI4dO6ODMju$230fa7a8b3151c1b95da66d5b1cd4633dc080d468f04dab3dbaab9b78e98fd7f843d97a19bc2692ef5ce456007e3a2cfdae916714e88ef1520f1f82c601992b5'), -- password: sue1
-    (3, 3, 'Barry Barriwicz', 'barry@example.com', 'bimmy', 'scrypt:32768:8:1$SGMghiUiRgN5BvgX$a953b3476e9fa02882ded298d2b4b0befee1a383327844eb5b03590018b92bd7f5c568de49ae191fbc19f738e8f343f86977dfc82b7095065f31d203b0d47018'), -- password: barry1
-    (4, 3, 'Jimmy Jimpson',   'jimmy@example.com', 'jimmy', 'scrypt:32768:8:1$jzqTr5sRmsqoxaaI$32d06b1d164d43b2bb0ed9c4b8491b005050a8f275ab809a6b80a9176641aaf6f0bd1ca3e8345c06fbc0d23dd8852b6a8f9f08df53ea01e107fde460d49b3c0e'); -- password: jimmy1
+    (1, 1, 'Bob Blobson (Admin)',     'bob@example.com',   'bob', 'scrypt:32768:8:1$AR6tFD6bFJDZH1xb$7110a433e2f8fb417d5f6699d179d31f5d7fd99ca1cd634656e281ecb469e138d7066c624d1946bc7c160ccbd2931b93ee29417b985af48fac5777a7f4791f46'), -- password: bob1
+    (2, 2, 'Sue Suez (Reviewer)',        'sue@example.com',   'sue', 'scrypt:32768:8:1$H8ksIQI4dO6ODMju$230fa7a8b3151c1b95da66d5b1cd4633dc080d468f04dab3dbaab9b78e98fd7f843d97a19bc2692ef5ce456007e3a2cfdae916714e88ef1520f1f82c601992b5'), -- password: sue1
+    (3, 3, 'Barry Barriwicz (Digitizer)', 'barry@example.com', 'bimmy', 'scrypt:32768:8:1$SGMghiUiRgN5BvgX$a953b3476e9fa02882ded298d2b4b0befee1a383327844eb5b03590018b92bd7f5c568de49ae191fbc19f738e8f343f86977dfc82b7095065f31d203b0d47018'), -- password: barry1
+    (4, 4, 'Jimmy Jimpson (Public)',   'jimmy@example.com', 'jimmy', 'scrypt:32768:8:1$jzqTr5sRmsqoxaaI$32d06b1d164d43b2bb0ed9c4b8491b005050a8f275ab809a6b80a9176641aaf6f0bd1ca3e8345c06fbc0d23dd8852b6a8f9f08df53ea01e107fde460d49b3c0e'); -- password: jimmy1
 
 INSERT INTO user_metadata (user_id, metadata_id) VALUES
     (2, 1),

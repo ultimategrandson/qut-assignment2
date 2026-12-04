@@ -16,11 +16,12 @@ class User:
     can_manage_articles: bool # If true, User is allowed to manage articles (add, remove, edit and approve)
     can_manage_users: bool # If true, User is allowed to edit users
     can_view_restricted: bool # If true, User is allowed to see restricted articles
+    can_request_review: bool # If true, User is able to request review on private articles
 
 def get_user_by_email(email: str):
     with mysql.connection.cursor() as cur:
         cur.execute(
-            "SELECT user.id, user.name, user.email, user.username, user.password_hash, can_review_articles, can_manage_articles, can_manage_users, can_view_restricted, user_group.name AS group_name FROM user JOIN user_group ON user_group.id = user.user_group_id WHERE email = %s",
+            "SELECT user.id, user.name, user.email, user.username, user.password_hash, can_review_articles, can_manage_articles, can_manage_users, can_view_restricted, can_request_review, user_group.name AS group_name FROM user JOIN user_group ON user_group.id = user.user_group_id WHERE email = %s",
             (email,),
         )
 
@@ -36,7 +37,8 @@ def get_user_by_email(email: str):
             can_review_articles=user["can_review_articles"],
             can_manage_articles=user["can_manage_articles"],
             can_manage_users=user["can_manage_users"],
-            can_view_restricted=user["can_view_restricted"])
+            can_view_restricted=user["can_view_restricted"],
+            can_request_review=user["can_request_review"])
 
 def check_login(email: str, password: str):
     password_hash, user = get_user_by_email(email)
@@ -414,6 +416,7 @@ class UserSession:
     an_manage_articles: bool
     can_manage_users: bool
     can_view_restricted: bool
+    can_request_review: bool
 
     def __init__(self):
         self.id = session["user_id"]
@@ -422,18 +425,18 @@ class UserSession:
         self.can_manage_articles = session["can_manage_articles"] 
         self.can_manage_users = session["can_manage_users"] 
         self.can_view_restricted = session["can_view_restricted"] 
+        self.can_request_review = session["can_request_review"]
 
     def active():
         return session["user_id"] is not None
 
 class Actions(Enum):
-    EDIT = "edit"
-    VIEW = "view"
-    DELETE = "delete"
-    REVIEW = "review"
-    REQUEST_REVIEW = "request_review"
-    APPROVE = "approve"
-
+    EDIT = "edit" # This article can be edited by the user
+    VIEW = "view" # The article can be viewed by the user
+    DELETE = "delete" # The article can be deleted by the user
+    REVIEW = "review" # The article can be reviewed by the user
+    REQUEST_REVIEW = "request_review" # The user can request for a review
+    APPROVE = "approve" # The article can be approved by the user
 
 class Workflow:
     article: Article
@@ -453,10 +456,7 @@ class Workflow:
 
             if self.article.status == ArticleStatus.PUBLIC:
                 allowed.append(Actions.VIEW)
-
-            elif self.article.status == ArticleStatus.PRIVATE: 
-                allowed.append(Actions.REQUEST_REVIEW)
-                
+               
             return
 
         # Logged in user
@@ -466,6 +466,9 @@ class Workflow:
                 allowed.append(Actions.VIEW)
                 allowed.append(Actions.REQUEST_REVIEW)
                 allowed.append(Actions.DELETE)
+
+            if self.session.can_request_review:
+                allowed.append(Actions.REQUEST_REVIEW)
 
         if self.article.status == ArticleStatus.REVIEW_REQUESTED:
             if self.session.can_manage_articles:
