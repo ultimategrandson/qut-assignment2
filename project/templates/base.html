@@ -29,6 +29,14 @@
                         <button class="nav-link btn btn-link" type="submit">Sign Out</button>
                     </form>
                 </li>
+                <li class="nav-item ms-lg-2">
+                    <span class="profile-avatar" role="img" aria-label="Signed in user profile: {{ session.get('user_name') }}" title="{{ session.get('user_name') }}">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                            <circle cx="12" cy="8" r="4"></circle>
+                            <path d="M4 20c0-3.3 3.6-5.5 8-5.5s8 2.2 8 5.5"></path>
+                        </svg>
+                    </span>
+                </li>
                 {% else %}
                 <li class="nav-item"><a class="nav-link" href="{{ url_for('main.login') }}">Sign In</a></li>
                 {% endif %}

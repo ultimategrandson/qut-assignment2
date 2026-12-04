@@ -53,19 +53,36 @@ p {
     font-size: 20px;
 }
 
-.navbar-nav .nav-link {
-    color: #E8E8E8 !important;
-    margin-left: 12px;
-    font-size: 16px;
+.navbar-nav a.nav-link,
+.navbar-nav button.nav-link {
+    color: var(--white) !important;
     font-weight: 700;
-    transition: color 0.3s ease;
+    border: 1.5px solid var(--white);
+    border-radius: 5px;
+    padding: 6px 14px;
+    transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.navbar-nav .nav-link:hover,
-.navbar-nav .active .nav-link {
+.navbar-nav a.nav-link:hover,
+.navbar-nav button.nav-link:hover {
+    border-color: var(--yellow);
+    background-color: rgba(255, 255, 255, 0.12);
     color: var(--yellow) !important;
+    text-decoration: none;
 }
 
+
+.profile-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background-color: var(--ochre);
+    color: var(--black);
+    border: 1.5px solid var(--yellow);
+}
 
 /* 4. HEADINGS AND TEXT */
 
@@ -408,22 +425,19 @@ html {
 }
 
 .back-to-top {
-    position: fixed;
-    bottom: 125px;
-    right: 25px;
-    background-color: var(--black);
-    color: var(--white);
+    display: inline-block;
+    background-color: var(--cream);
+    color: var(--muted);
     padding: 10px 18px;
     border-radius: 5px;
     font-size: 14px;
     font-weight: 600;
-    border: 1px solid var(--yellow);
-    z-index: 1000;
-    transition: background-color 0.3s ease;
+    border: 1px solid var(--black);
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .back-to-top:hover {
-    background-color: var(--red);
+    background-color: var(--black);
     color: var(--white);
     text-decoration: none;
 }
@@ -485,6 +499,9 @@ html {
 .collection-card {
     transition: transform .15s ease, box-shadow .15s ease;
 }
+.collection-card h3 {
+    font-weight: 700;
+}
 .collection-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 8px 22px rgba(0,0,0,.09);
@@ -525,12 +542,37 @@ html {
     border-radius: 5px;
 }
 .page-link {
+    background-color: transparent;
+    border: 1.5px solid var(--black);
     color: var(--black);
 }
-.page-item.active .page-link {
-    background: var(--black);
+
+.page-link:hover {
+    background-color: var(--black);
     border-color: var(--black);
+    color: var(--white);
 }
+
+.page-item.active .page-link {
+    background-color: var(--black);
+    border-color: var(--black);
+    color: var(--white);
+}
+
+/* Middle "Page X of Y" span stays solid black */
+.page-item.disabled span.page-link {
+    background-color: transparent;
+    border-color: var(--black);
+    color: var(--black);
+}
+
+/* Disabled Previous / Next links stay grey */
+.page-item.disabled a.page-link {
+    background-color: transparent;
+    border-color: #B8B0A4;
+    color: var(--muted);
+}
+
 .site-footer {
     color: var(--white);
 }
@@ -540,8 +582,6 @@ html {
 .navbar .btn-link {
     color: #E8E8E8;
     text-decoration: none;
-    border: 0;
-    padding: 8px 0;
 }
 .navbar .btn-link:hover {
     color: var(--yellow);
