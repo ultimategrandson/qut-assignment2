@@ -1,6 +1,7 @@
 from werkzeug.security import check_password_hash
 from dataclasses import dataclass
 from enum import Enum
+from flask import session
 
 from . import mysql
 
@@ -57,7 +58,6 @@ class ArticleStatus(Enum):
     PRIVATE = "private" # Available to public upon request
     RESTRICTED = "restricted" # Restricted, a review has decided that the article should not be public
     REVIEW_REQUESTED = "review_requested" # A review has been requested
-    PENDING_REVIEW = "pending_review" # A review is pending
     PENDING_APPROVAL = "pending_approval" # A review is pending approval after a review
 
     @property
@@ -404,3 +404,89 @@ def get_reviewed_metadata_ids(article_id):
         elif amendment["action"] == "delete":
             current_ids.discard(amendment["metadata_id"])
     return sorted(current_ids)
+
+### NOT IMPLEMENTED
+# Actions
+class UserSession:
+    id: int
+    username: str
+    can_review_articles: bool
+    an_manage_articles: bool
+    can_manage_users: bool
+    can_view_restricted: bool
+
+    def __init__(self):
+        self.id = session["user_id"]
+        self.username = session["user_name"]
+        self.can_review_articles = session["can_review_articles"] 
+        self.can_manage_articles = session["can_manage_articles"] 
+        self.can_manage_users = session["can_manage_users"] 
+        self.can_view_restricted = session["can_view_restricted"] 
+
+    def active():
+        return session["user_id"] is not None
+
+class Actions(Enum):
+    EDIT = "edit"
+    VIEW = "view"
+    DELETE = "delete"
+    REVIEW = "review"
+    REQUEST_REVIEW = "request_review"
+    APPROVE = "approve"
+
+
+class Workflow:
+    article: Article
+    session: UserSession
+
+    def __init__(self, article: Article, session: UserSession):
+        self.article = article
+        self.session = session
+
+    def get_actions(self):
+        allowed: list[Actions] = []
+
+        # Logged out user
+        if not self.session.active: # Logged Out
+            if self.article.status == ArticleStatus.RESTRICTED: # Restricted article, no actions.
+                return
+
+            if self.article.status == ArticleStatus.PUBLIC:
+                allowed.append(Actions.VIEW)
+
+            elif self.article.status == ArticleStatus.PRIVATE: 
+                allowed.append(Actions.REQUEST_REVIEW)
+                
+            return
+
+        # Logged in user
+        if self.article.status == ArticleStatus.PRIVATE:
+            if self.session.can_manage_articles:
+                allowed.append(Actions.EDIT)
+                allowed.append(Actions.VIEW)
+                allowed.append(Actions.REQUEST_REVIEW)
+                allowed.append(Actions.DELETE)
+
+        if self.article.status == ArticleStatus.REVIEW_REQUESTED:
+            if self.session.can_manage_articles:
+                allowed.append(Actions.EDIT)
+                allowed.append(Actions.VIEW)
+                allowed.append(Actions.DELETE)
+
+            if self.session.can_review_articles:
+                allowed.append(Actions.REVIEW)
+
+        if self.article.status == ArticleStatus.PENDING_APPROVAL:
+            if self.session.can_manage_articles:
+                allowed.append(Actions.VIEW)
+                allowed.append(Actions.APPROVE)
+
+        if self.article.status == ArticleStatus.RESTRICTED:
+            if self.session.can_manage_articles:
+                allowed.append(Actions.EDIT)
+                allowed.append(Actions.VIEW)
+                allowed.append(Actions.REQUEST_REVIEW) # Maybe to do a re-review?
+                allowed.append(Actions.DELETE)
+
+            if self.session.can_view_restricted:
+                allowed.append(Actions.VIEW)
