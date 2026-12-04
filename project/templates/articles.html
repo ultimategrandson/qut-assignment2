@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Collection{% endblock %}
 {% block content %}
+<div id="top"></div>
 <main class="container py-5">
     <section class="hero-section mb-5">
         <p class="text-uppercase mb-2">Academic Library Collection</p>
@@ -17,16 +18,25 @@
         {% endif %}
     </div>
 
-    <p class="text-muted">{{ articles|length }} item(s) shown on this page.</p>
+    <p class="text-muted">
+    {{ articles|length }} item(s) shown on this page
+    {% if total_pages > 1 %}(Page {{ page }} of {{ total_pages }}){% endif %}.
+</p>
     <div class="row g-4">
         {% for article in articles %}
         <div class="col-12 col-sm-6 col-lg-4">
             {% include "partials/card.html" %}
         </div>
         {% else %}
-        <div class="col-12"><div class="alert alert-light border">No collection items match your search or filters.</div></div>
+        <div class="col-12">
+            <div class="alert alert-light border">
+                <p class="mb-2">No collection items match your search or filters.</p>
+                <a href="{{ url_for('main.articles') }}" class="btn btn-outline-dark btn-sm">Clear filters</a>
+            </div>
+        </div>
         {% endfor %}
     </div>
     {% include "partials/pager.html" %}
+    <a href="#top" class="back-to-top" aria-label="Back to top">Back to Top</a>
 </main>
 {% endblock %}
