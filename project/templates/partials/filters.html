@@ -40,7 +40,7 @@
                 <button class="btn btn-outline-secondary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown">Select status</button>
                 <div class="dropdown-menu p-3 filter-dropdown">
                     {% for status in statuses %}
-                    {% if session.get("can_manage_articles") or status.value in ["public", "pending_review"] %}
+                    {% if session.get("can_manage_articles") or status.value in ["public", "review_requested"] %}
                     <label class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" name="status" value="{{ status.value }}" {% if status.value in selected_statuses %}checked{% endif %}>
                         <span class="form-check-label">{{ status.label }}</span>

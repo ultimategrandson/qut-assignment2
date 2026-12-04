@@ -128,7 +128,7 @@ def articles():
     elif session.get("can_manage_articles"):
         statuses = requested_statuses or None
     elif session.get("can_review_articles"):
-        reviewer_allowed = [models.ArticleStatus.PUBLIC, models.ArticleStatus.PENDING_REVIEW]
+        reviewer_allowed = [models.ArticleStatus.PUBLIC, models.ArticleStatus.REVIEW_REQUESTED]
         statuses = [status for status in requested_statuses if status in reviewer_allowed] or reviewer_allowed
     else:
         statuses = [models.ArticleStatus.PUBLIC]
@@ -177,10 +177,10 @@ def article_details(article_id):
     if session.get("can_manage_articles") or session.get("can_view_restricted"):
         allowed = True
     if session.get("can_review_articles") and article.status in (
-        models.ArticleStatus.PENDING_REVIEW, models.ArticleStatus.PUBLIC
+        models.ArticleStatus.REVIEW_REQUESTED, models.ArticleStatus.PUBLIC
     ):
         allowed = True
-        if article.status == models.ArticleStatus.PENDING_REVIEW and not session.get("can_manage_articles"):
+        if article.status == models.ArticleStatus.REVIEW_REQUESTED and not session.get("can_manage_articles"):
             with models.mysql.connection.cursor() as cur:
                 cur.execute("SELECT metadata_id FROM user_metadata WHERE user_id=%s", (session["user_id"],))
                 reviewer_metadata = {row["metadata_id"] for row in cur.fetchall()}
@@ -255,7 +255,7 @@ def assess_article(article_id):
     article = models.get_article(article_id)
     if not article:
         abort(404)
-    if article.status not in (models.ArticleStatus.PENDING_REVIEW,):
+    if article.status not in (models.ArticleStatus.REVIEW_REQUESTED,):
         abort(403)
     with models.mysql.connection.cursor() as cur:
         cur.execute("SELECT metadata_id FROM user_metadata WHERE user_id=%s", (session["user_id"],))

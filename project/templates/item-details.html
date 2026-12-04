@@ -17,7 +17,7 @@
             {% if session.get("can_manage_articles") %}
             <a class="btn btn-outline-dark" href="{{ url_for('main.edit_article', article_id=article.id) }}">Edit Item</a>
             {% endif %}
-            {% if session.get("can_review_articles") and article.status.value == "pending_review" %}
+            {% if session.get("can_review_articles") and article.status.value == "review_requested" %}
             <a class="btn btn-dark" href="{{ url_for('main.assess_article', article_id=article.id) }}">Review Item</a>
             {% endif %}
             {% if session.get("can_manage_articles") and article.status.value == "pending_approval" %}

@@ -287,7 +287,7 @@ def create_article(collection_id, title, description, public_notes,
             """INSERT INTO article
                (collection_id, title, description, public_notes, private_notes,
                 file_attachment, article_date, status)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, 'pending_review')""",
+               VALUES (%s, %s, %s, %s, %s, %s, %s, 'review_requested')""",
             (collection_id, title, description, public_notes, private_notes,
              file_attachment, article_date or None)
         )
@@ -410,25 +410,26 @@ def get_reviewed_metadata_ids(article_id):
 ### NOT IMPLEMENTED
 # Actions
 class UserSession:
-    id: int
-    username: str
+    id: int | None
+    username: str | None
     can_review_articles: bool
-    an_manage_articles: bool
+    can_manage_articles: bool
     can_manage_users: bool
     can_view_restricted: bool
     can_request_review: bool
 
     def __init__(self):
-        self.id = session["user_id"]
-        self.username = session["user_name"]
-        self.can_review_articles = session["can_review_articles"] 
-        self.can_manage_articles = session["can_manage_articles"] 
-        self.can_manage_users = session["can_manage_users"] 
-        self.can_view_restricted = session["can_view_restricted"] 
-        self.can_request_review = session["can_request_review"]
+        self.id = session.get("user_id")
+        self.username = session.get("user_name")
+        self.can_review_articles = bool(session.get("can_review_articles"))
+        self.can_manage_articles = bool(session.get("can_manage_articles"))
+        self.can_manage_users = bool(session.get("can_manage_users"))
+        self.can_view_restricted = bool(session.get("can_view_restricted"))
+        self.can_request_review = bool(session.get("can_request_review"))
 
-    def active():
-        return session["user_id"] is not None
+    @property
+    def active(self):
+        return self.id is not None
 
 class Actions(Enum):
     EDIT = "edit" # This article can be edited by the user
@@ -446,20 +447,24 @@ class Workflow:
         self.article = article
         self.session = session
 
-    def get_actions(self):
+    def get_actions(self) -> list[Actions]:
         allowed: list[Actions] = []
 
         # Logged out user
-        if not self.session.active: # Logged Out
-            if self.article.status == ArticleStatus.RESTRICTED: # Restricted article, no actions.
-                return
-
+        if not self.session.active:
             if self.article.status == ArticleStatus.PUBLIC:
                 allowed.append(Actions.VIEW)
-               
-            return
+
+            return allowed
 
         # Logged in user
+        if self.article.status == ArticleStatus.PUBLIC:
+            allowed.append(Actions.VIEW)
+
+            if self.session.can_manage_articles:
+                allowed.append(Actions.EDIT)
+                allowed.append(Actions.DELETE)
+
         if self.article.status == ArticleStatus.PRIVATE:
             if self.session.can_manage_articles:
                 allowed.append(Actions.EDIT)
@@ -477,6 +482,7 @@ class Workflow:
                 allowed.append(Actions.DELETE)
 
             if self.session.can_review_articles:
+                allowed.append(Actions.VIEW)
                 allowed.append(Actions.REVIEW)
 
         if self.article.status == ArticleStatus.PENDING_APPROVAL:
@@ -493,3 +499,5 @@ class Workflow:
 
             if self.session.can_view_restricted:
                 allowed.append(Actions.VIEW)
+
+        return allowed

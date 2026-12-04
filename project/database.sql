@@ -70,7 +70,7 @@ CREATE TABLE article (
     public_notes        TEXT,
     private_notes       TEXT,
     file_attachment     VARCHAR(255) NOT NULL,
-    `status`            ENUM('review_requested', 'pending_review', 'pending_approval', 'public', 'private', 'restricted') NOT NULL,
+    `status`            ENUM('review_requested', 'pending_approval', 'public', 'private', 'restricted') NOT NULL,
     FOREIGN KEY (collection_id) REFERENCES `collection`(id) ON DELETE CASCADE
 );
 
