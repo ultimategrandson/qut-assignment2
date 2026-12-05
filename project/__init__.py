@@ -1,11 +1,11 @@
-from flask import Flask
+from flask import Flask, render_template
 from flask_mysqldb import MySQL
 
 mysql = MySQL();
 
 def create_app():
     app = Flask(__name__)
-    app.debug = True # set to false on release
+    app.debug = False # set to false on release
     
     app.config["SECRET_KEY"] = "SecretKey123"
     app.config["MYSQL_HOST"] = "localhost"
@@ -19,5 +19,22 @@ def create_app():
     from . import views
     app.register_blueprint(views.main)
 
-    return app
+    @app.errorhandler(404)
+    def not_found_error(error):
+        return render_template(
+            "error.html",
+            error_code=404,
+            error_title="Page Not Found",
+            error_message="The page or collection item you requested could not be found."
+        ), 404
 
+    @app.errorhandler(500)
+    def internal_error(error):
+        return render_template(
+            "error.html",
+            error_code=500,
+            error_title="Internal Server Error",
+            error_message="Something went wrong on our end while processing your request."
+        ), 500
+
+    return app
