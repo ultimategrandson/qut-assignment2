@@ -396,19 +396,41 @@ ArticleReview "1" -- "*" ArticleReviewMetadata
 
 ### Article
 
-| id  | collection_id | added_date | article_date | title           | description                  | public_notes     | private_notes         | file_attachment |
-| --- | ------------- | ---------- | ------------ | --------------- | ---------------------------- | ---------------- | --------------------- | --------------- |
-| 1   | 1             | 2026-06-15 | 1965-03-12   | Canoe           | This is a picture of a canoe | Made from a tree |                       | img1.jpg        |
-| 2   | 2             | 2026-06-20 | 1972-09-04   | Secret ceremony | Something                    |                  | Should remain private | img2.jpg        |
-| 3   | 3             | 2026-06-10 | 1988-11-21   | Artwork         | This is some art             | Drawn with paint |                       | img3.jpg        |
+| id  | collection_id | added_date          | article_date | title                       | description                               | public_notes                         | private_notes                | file_attachment | status           |
+| --- | ------------- | ------------------- | ------------ | --------------------------- | ----------------------------------------- | ------------------------------------ | ---------------------------- | --------------- | ---------------- |
+| 1   | 1             | 2026-06-15          | 1965-03-12   | Canoe                       | This is a picture of a canoe              | Made from a tree                     |                              | img1.jpg        | pending_approval |
+| 2   | 2             | 2026-06-20          | 1972-09-04   | Secret ceremony             | Something                                 |                                      | Should remain private        | img2.jpg        | private          |
+| 3   | 3             | 2026-06-10          | 1988-11-21   | Artwork                     | This is some art                          | Drawn with paint                     |                              | img3.jpg        | public           |
+| 4   | 1             | 2026-07-05 10:15:00 | 1978-06-19   | Basket weaving              | Traditional woven reed basket             | Woven from river reeds               |                              | img4.jpg        | public           |
+| 5   | 2             | 2026-07-12 14:30:00 | 1981-02-08   | Restricted ledger           | Archival register with sensitive notes    |                                      | Restricted access only       | img5.jpg        | restricted       |
+| 6   | 3             | 2026-07-20 09:00:00 | 1990-09-14   | Story map                   | Annotated regional map                    | Includes landmark annotations        |                              | img6.jpg        | review_requested |
+| 7   | 1             | 2026-08-01 16:45:00 | 1975-11-03   | Stone tools                 | Flaked stone implements                   | Catalogued from field survey         |                              | img7.jpg        | pending_approval |
+| 8   | 2             | 2026-08-10 11:20:00 | 1985-04-27   | Field diary                 | Handwritten notes from fieldwork          |                                      | Awaiting final privacy check | img8.jpg        | private          |
+| 9   | 1             | 2026-08-15 08:30:00 | 1968-05-12   | Elder oral history audio    | Recorded interview sharing local history  | Audio transcript available           |                              | audio9.mp3      | public           |
+| 10  | 2             | 2026-08-18 13:10:00 | 1979-10-22   | Ceremonial song recording   | Archival audio recording of song lines    |                                      | Elder permission required    | audio10.mp3     | restricted       |
+| 11  | 3             | 2026-08-22 15:00:00 | 1954-07-09   | Mission correspondence      | Historical letters and archival pages     | Digitised archival manuscript        |                              | doc11.pdf       | public           |
+| 12  | 1             | 2026-08-25 10:05:00 | 1995-03-30   | Bark painting               | Acrylic and ochre work on board           | Exhibited in regional gallery        |                              | img12.jpg       | public           |
+| 13  | 2             | 2026-08-28 11:45:00 | 1983-12-01   | Carved coolamon             | Wooden carrying vessel from river country | Carved hardwood vessel               |                              | img13.jpg       | pending_approval |
+| 14  | 3             | 2026-09-02 14:20:00 | 2001-08-17   | Wordlist and grammar notes  | Language preservation vocabulary sheet    | Includes phonetic pronunciations     |                              | doc14.pdf       | public           |
+| 15  | 1             | 2026-09-05 16:00:00 | 1971-01-19   | River camp photograph       | Black-and-white photograph of river camp  | Archival silver gelatin print        |                              | img15.jpg       | review_requested |
 
 ### ArticleReview
 
-| id  | article_id | reviewed_by | review_date | review_notes                     | is_public |
-| --- | ---------- | ----------- | ----------- | -------------------------------- | --------- |
-| 1   | 1          | 2           | 2026-11-01  | No notes                         | 1         |
-| 2   | 3          | 2           | 2026-07-01  | Nice                             | 1         |
-| 3   | 2          | 2           | 2026-07-01  | Shouldn't be available to public | 0         |
+| id  | article_id | reviewed_by | review_date         | review_notes                     | is_public |
+| --- | ---------- | ----------- | ------------------- | -------------------------------- | --------- |
+| 1   | 1          | 2           | 2026-11-01          | No notes                         | 1         |
+| 2   | 3          | 2           | 2026-07-01          | Nice                             | 1         |
+| 3   | 2          | 2           | 2026-07-01          | Shouldn't be available to public | 0         |
+| 4   | 4          | 2           | 2026-07-10 12:00:00 | Approved for public display      | 1         |
+| 5   | 5          | 2           | 2026-07-18 15:10:00 | Keep restricted                  | 0         |
+| 6   | 7          | 2           | 2026-08-05 09:40:00 | Ready for admin approval         | 1         |
+| 7   | 8          | 2           | 2026-08-14 13:25:00 | Private pending review           | 0         |
+| 8   | 9          | 2           | 2026-08-16 09:00:00 | Clear for public access          | 1         |
+| 9   | 10         | 2           | 2026-08-19 14:00:00 | Restricted cultural protocol     | 0         |
+| 10  | 11         | 2           | 2026-08-23 11:30:00 | Verified historical record       | 1         |
+| 11  | 12         | 2           | 2026-08-26 10:15:00 | Approved for public display      | 1         |
+| 12  | 13         | 2           | 2026-08-29 15:45:00 | Awaiting final approval          | 1         |
+| 13  | 14         | 2           | 2026-09-03 09:20:00 | Approved language resource       | 1         |
 
 ### ArticleReviewMetadata
 
@@ -417,13 +439,27 @@ ArticleReview "1" -- "*" ArticleReviewMetadata
 | 1                 | 2           | add    |
 | 1                 | 3           | add    |
 | 1                 | 1           | delete |
+| 4                 | 1           | add    |
+| 5                 | 2           | add    |
+| 6                 | 5           | add    |
+| 6                 | 2           | delete |
+| 8                 | 5           | add    |
+| 10                | 4           | add    |
+| 12                | 1           | add    |
 
 ### ArticleApproval
 
-| id  | article_id | approved_by | approved_date | approval_notes | is_public |
-| --- | ---------- | ----------- | ------------- | -------------- | --------- |
-| 1   | 3          | 1           | 2026-08-02    |                | 1         |
-| 2   | 2          | 1           | 2026-08-03    | Agreed         | 0         |
+| id  | article_id | approved_by | approved_date       | approval_notes                | is_public |
+| --- | ---------- | ----------- | ------------------- | ----------------------------- | --------- |
+| 1   | 3          | 1           | 2026-08-02          |                               | 1         |
+| 2   | 2          | 1           | 2026-08-03          | Agreed                        | 0         |
+| 3   | 4          | 1           | 2026-07-11 10:00:00 | Published to public view      | 1         |
+| 4   | 5          | 1           | 2026-07-19 16:00:00 | Restricted access confirmed   | 0         |
+| 5   | 9          | 1           | 2026-08-17 10:30:00 | Public audio enabled          | 1         |
+| 6   | 10         | 1           | 2026-08-20 15:00:00 | Restricted status enforced    | 0         |
+| 7   | 11         | 1           | 2026-08-24 12:00:00 | Public archival item approved | 1         |
+| 8   | 12         | 1           | 2026-08-27 14:10:00 | Public display approved       | 1         |
+| 9   | 14         | 1           | 2026-09-04 11:00:00 | Public language item approved | 1         |
 
 ### ArticleMetadata
 
@@ -439,6 +475,35 @@ ArticleReview "1" -- "*" ArticleReviewMetadata
 | 3          | 3           |
 | 3          | 2           |
 | 3          | 1           |
+| 4          | 2           |
+| 4          | 5           |
+| 5          | 1           |
+| 5          | 3           |
+| 5          | 4           |
+| 6          | 3           |
+| 6          | 4           |
+| 6          | 5           |
+| 7          | 1           |
+| 7          | 2           |
+| 7          | 4           |
+| 8          | 2           |
+| 8          | 5           |
+| 9          | 1           |
+| 9          | 4           |
+| 10         | 2           |
+| 10         | 5           |
+| 11         | 1           |
+| 11         | 3           |
+| 12         | 2           |
+| 12         | 4           |
+| 12         | 5           |
+| 13         | 3           |
+| 13         | 4           |
+| 14         | 1           |
+| 14         | 2           |
+| 14         | 5           |
+| 15         | 3           |
+| 15         | 4           |
 
 ### Metadata
 
@@ -459,20 +524,21 @@ ArticleReview "1" -- "*" ArticleReviewMetadata
 
 ### User
 
-| id  | user_group_id | name            | email             | username | password_hash |
-| --- | ------------- | --------------- | ----------------- | -------- | ------------- |
-| 1   | 1             | Bob Blobson     | bob@example.com   | bob      | 120302134     |
-| 2   | 2             | Sue Suez        | sue@example.com   | sue      | 330339393     |
-| 3   | 3             | Barry Barriwicz | barry@example.com | bimmy    | 309392943     |
-| 4   | 3             | Jimmy Jimpson   | jimmy@example.com | jimmy    | 320303030     |
+| id  | user_group_id | name                        | email             | username | password_hash |
+| --- | ------------- | --------------------------- | ----------------- | -------- | ------------- |
+| 1   | 1             | Bob Blobson (Admin)         | bob@example.com   | bob      | scrypt:...    |
+| 2   | 2             | Sue Suez (Reviewer)         | sue@example.com   | sue      | scrypt:...    |
+| 3   | 3             | Barry Barriwicz (Digitizer) | barry@example.com | bimmy    | scrypt:...    |
+| 4   | 4             | Jimmy Jimpson (Public)      | jimmy@example.com | jimmy    | scrypt:...    |
 
 ### UserGroup
 
-| id  | name          | can_review_articles | can_manage_articles | can_manage_users |
-| --- | ------------- | ------------------- | ------------------- | ---------------- |
-| 1   | Library Admin | 0                   | 1                   | 1                |
-| 2   | Reviewers     | 1                   | 0                   | 0                |
-| 3   | Digitizers    | 0                   | 1                   | 0                |
+| id  | name          | can_review_articles | can_manage_articles | can_manage_users | can_view_restricted | can_request_review |
+| --- | ------------- | ------------------- | ------------------- | ---------------- | ------------------- | ------------------ |
+| 1   | Library Admin | 0                   | 1                   | 1                | 1                   | 0                  |
+| 2   | Reviewers     | 1                   | 0                   | 0                | 1                   | 0                  |
+| 3   | Digitizers    | 0                   | 1                   | 0                | 0                   | 0                  |
+| 4   | Public        | 0                   | 0                   | 0                | 0                   | 1                  |
 
 ### UserMetadata
 
