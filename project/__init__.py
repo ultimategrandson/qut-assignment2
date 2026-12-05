@@ -25,7 +25,7 @@ def create_app():
         return render_template(
             "error.html",
             code=404,
-            header="Page Not Found",
+            heading="Page Not Found",
             message="The page or collection item you requested could not be found."
         ), 404
 
@@ -34,7 +34,7 @@ def create_app():
         return render_template(
             "error.html",
             code=500,
-            header="Internal Server Error",
+            heading="Internal Server Error",
             message="Something went wrong on our end while processing your request."
         ), 500
 
