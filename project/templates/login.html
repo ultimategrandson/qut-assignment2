@@ -27,7 +27,10 @@
             {% for e in form.password.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
         </div>
 
-        {{ form.submit(class="btn btn-dark") }}
+<div class="d-flex flex-wrap align-items-center gap-2">
+    {{ form.submit(class="btn btn-dark") }}
+    <a href="{{ url_for('main.create_account') }}" class="btn btn-outline-dark">Create Account</a>
+</div>
     </form>
 </main>
 

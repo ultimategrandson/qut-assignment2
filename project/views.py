@@ -6,7 +6,7 @@ from flask import (Blueprint, request, render_template, redirect, url_for,
 from werkzeug.utils import secure_filename
 
 from project import models
-from project.forms import LoginForm
+from project.forms import LoginForm, CreateAccountForm
 
 main = Blueprint("main", __name__)
 PAGE_SIZE = 10
@@ -106,6 +106,29 @@ def login():
         flash("Invalid email address or password.", "danger")
     return render_template("login.html", form=form)
 
+@main.route("/create-account", methods=["GET", "POST"])
+def create_account():
+    if session.get("user_id"):
+        return redirect(url_for("main.index"))
+    form = CreateAccountForm()
+    if form.validate_on_submit():
+        name = form.name.data.strip()
+        username = form.username.data.strip()
+        email = form.email.data.strip().lower()
+        if models.email_or_username_exists(email, username):
+            flash("An account with that email or username already exists.", "danger")
+        else:
+            try:
+                models.create_user(name, username, email, form.password.data)
+                flash("Your account has been created. Please sign in.", "success")
+                return redirect(url_for("main.login"))
+            except ValueError as error:
+                flash(str(error), "danger")
+            except Exception:
+                models.mysql.connection.rollback()
+                current_app.logger.exception("Unable to create user account")
+                flash("Could not create your account. Please try again.", "danger")
+    return render_template("create-account.html", form=form)
 
 @main.route("/logout", methods=["POST"])
 def logout():

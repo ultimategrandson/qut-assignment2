@@ -13,7 +13,7 @@ DROP TABLE IF EXISTS user_group;
 DROP TABLE IF EXISTS metadata;
 DROP TABLE IF EXISTS metadata_type;
 
---Schema
+-- Schema
 CREATE TABLE metadata_type (
     id                  INT AUTO_INCREMENT PRIMARY KEY,
     `name`              VARCHAR(200) NOT NULL UNIQUE

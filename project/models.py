@@ -1,4 +1,4 @@
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
 from dataclasses import dataclass
 from enum import Enum
 from flask import session
@@ -9,7 +9,7 @@ from . import mysql
 @dataclass
 class User:
     id: int
-    name: int
+    name: str
     email: str
     username: str
     can_review_articles: bool # If true, User is allowed to review articles (see articles awaiting review)
@@ -47,6 +47,30 @@ def check_login(email: str, password: str):
         return user
 
     return None
+
+def email_or_username_exists(email: str, username: str) -> bool:
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            "SELECT id FROM `user` WHERE email = %s OR username = %s LIMIT 1",
+            (email, username),
+        )
+        return cur.fetchone() is not None
+
+def create_user(name: str, username: str, email: str, password: str, group_name: str = "Public") -> int:
+    password_hash = generate_password_hash(password)
+    with mysql.connection.cursor() as cur:
+        cur.execute("SELECT id FROM user_group WHERE `name` = %s", (group_name,))
+        group = cur.fetchone()
+        if not group:
+            raise ValueError(f"User group '{group_name}' was not found.")
+        cur.execute(
+            """INSERT INTO `user` (user_group_id, `name`, email, username, password_hash)
+               VALUES (%s, %s, %s, %s, %s)""",
+            (group["id"], name, email, username, password_hash),
+        )
+        user_id = cur.lastrowid
+    mysql.connection.commit()
+    return user_id
 
 # Collections
 def get_collections():

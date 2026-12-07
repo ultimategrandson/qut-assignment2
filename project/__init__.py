@@ -1,8 +1,9 @@
 from flask import Flask, render_template
 from flask_mysqldb import MySQL
+from flask_wtf.csrf import CSRFProtect
 
 mysql = MySQL()
-
+csrf = CSRFProtect()
 
 def create_app():
     app = Flask(__name__)
@@ -16,6 +17,7 @@ def create_app():
     app.config["MYSQL_CURSORCLASS"] = "DictCursor"
 
     mysql.init_app(app)
+    csrf.init_app(app)
 
     from . import views
     app.register_blueprint(views.main)
