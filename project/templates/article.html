@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% set heading = {"view": article.title, "edit": "Edit Collection Item", "review": "Community Review", "approve": "Final Item Approval"}[mode] %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb p-3">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.articles') }}">Collection</a></li>
+            <li class="breadcrumb-item {% if mode == 'view' %}active{% endif %}">{{ article.title }}</li>
+            {% if mode != "view" %}
+            <li class="breadcrumb-item active" aria-current="page">{{ mode|capitalize }}</li>
+            {% endif %}
+        </ol>
+    </nav>
+
+    {% if mode == "view" %}
+
+    <!-- View -->
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <p class="text-uppercase text-muted mb-1">Collection item {{ article.id }}</p>
+            <h1 class="h2">{{ article.title }}</h1>
+            <p class="text-muted mb-2">{{ article.collection_name }}</p>
+            <span class="badge article-status status-{{ article.status.value }}">{{ article.status.label }}</span>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            {% include "partials/actions.html" %}
+        </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-lg-5">{% include "partials/image.html" %}</div>
+        <div class="col-lg-7">
+            <h2 class="h4">Item Description</h2>
+            <p>{{ article.description or "No description has been provided." }}</p>
+            {% if article.public_notes %}
+            <h3 class="h5 mt-4">Public Notes</h3>
+            <p>{{ article.public_notes }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">Collection Information</h2></div>
+        <div class="card-body table-responsive">
+            <table class="table table-bordered mb-0">
+                <tbody>
+                    <tr><th scope="row">Item ID</th><td>{{ article.id }}</td></tr>
+                    <tr><th scope="row">Collection</th><td>{{ article.collection_name }}</td></tr>
+                    <tr><th scope="row">Article Date</th><td>{{ article.article_date or "Not recorded" }}</td></tr>
+                    <tr><th scope="row">Date Added</th><td>{{ article.added_date }}</td></tr>
+                    <tr><th scope="row">Access Status</th><td>{{ article.status.label }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">Descriptive Metadata</h2></div>
+        <div class="card-body">
+            {% for type_name, items in article.metadata|groupby("type_name") %}
+            <p class="mb-2"><strong>{{ type_name }}:</strong> {{ items|map(attribute="value")|join("; ") }}</p>
+            {% else %}
+            <p class="text-muted mb-0">No metadata has been recorded.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="cultural-notice p-4 mb-4">
+        <h2 class="h5">Cultural Care and Access</h2>
+        <p class="mb-0">Collection items may contain culturally sensitive information. Access must follow relevant community protocols and cultural requirements. Please respect the cultural context and access conditions associated with this item.</p>
+    </section>
+
+    <a href="{{ url_for('main.articles') }}" class="btn btn-outline-dark">Back to Collection</a>
+
+    {% else %}
+
+    <!-- Edit / Review / Approve -->
+    <h1 class="h2 mb-2">{{ heading }}</h1>
+    <p class="text-muted mb-4">
+        {% if mode == "edit" %}Update the item information and tags.
+        {% else %}Review the item information, metadata and cultural access requirements before recording your decision.{% endif %}
+    </p>
+
+    {% include "partials/errors.html" %}
+
+    {% if mode != "edit" %}
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">Item Summary</h2></div>
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-md-4">{% include "partials/image.html" %}</div>
+                <div class="col-md-8">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <h3 class="h5 mb-0">{{ article.title }}</h3>
+                        <span class="badge article-status status-{{ article.status.value }}">{{ article.status.label }}</span>
+                    </div>
+                    <p>{{ article.description or "No description has been provided." }}</p>
+                    <p class="mb-1"><strong>Collection:</strong> {{ article.collection_name }}</p>
+                    <p class="mb-1"><strong>Article date:</strong> {{ article.article_date or "Not recorded" }}</p>
+                    <p class="mb-1"><strong>Public notes:</strong> {{ article.public_notes or "None" }}</p>
+                    <h4 class="h6 mt-3">Private Notes</h4>
+                    <div class="private-information p-3 mb-3">{{ article.private_notes or "None" }}</div>
+                    <h4 class="h6">Current Tags</h4>
+                    {% for type_name, items in article.metadata|groupby("type_name") %}
+                    <p class="small mb-1"><strong>{{ type_name }}:</strong> {{ items|map(attribute="value")|join("; ") }}</p>
+                    {% else %}
+                    <p class="small text-muted mb-0">No metadata recorded.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+
+    {% if mode == "approve" %}
+    <section class="cultural-notice p-4 mb-4">
+        <h2 class="h5">Community Review Recommendation</h2>
+        <p><strong>Reviewer:</strong> {{ review.reviewer_name }} | <strong>Date:</strong> {{ review.review_date }}</p>
+        <p><strong>Recommended outcome:</strong> {{ "Public" if review.is_public else "Private" }}</p>
+        <p class="mb-0"><strong>Review notes:</strong> {{ review.review_notes or "None" }}</p>
+    </section>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('main.article_' ~ mode, id=article.id) }}" class="card p-4">
+        {{ form.hidden_tag() }}
+
+        {% if mode == "edit" %}
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">{% include "partials/image.html" %}</div>
+            <div class="col-md-8">
+                <div class="mb-3">
+                    <label for="article-title" class="form-label">Title *</label>
+                    <input type="text" class="form-control" id="article-title" name="title" maxlength="200" required
+                        value="{{ form.title.data or '' }}" />
+                </div>
+                <div class="mb-3">
+                    <label for="article-dated" class="form-label">Article Date *</label>
+                    <input type="date" class="form-control" id="article-dated" name="article_date" required
+                        value="{{ form.article_date.data or '' }}" />
+                </div>
+                <div>
+                    <label for="article-description" class="form-label">Description</label>
+                    <textarea class="form-control" id="article-description" name="description" rows="3">{{ form.description.data or '' }}</textarea>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <label for="article-public-notes" class="form-label">Public Notes</label>
+                <textarea class="form-control" id="article-public-notes" name="public_notes" rows="3">{{ form.public_notes.data or '' }}</textarea>
+            </div>
+            <div class="col-md-6">
+                <label for="article-private-notes" class="form-label">Private Notes</label>
+                <textarea class="form-control" id="article-private-notes" name="private_notes" rows="3">{{ form.private_notes.data or '' }}</textarea>
+            </div>
+        </div>
+        {% else %}
+        <!-- Required by the form validation, but not editable here -->
+        <input type="hidden" name="title" value="{{ article.title }}" />
+        <input type="hidden" name="article_date" value="{{ article.article_date or '' }}" />
+        {% endif %}
+
+        <h2 class="h4 mb-2">Tags</h2>
+        <p class="text-muted">Select the tags that should be associated with this item.</p>
+        {% include "partials/metadata.html" %}
+
+        {% if mode != "edit" %}
+        {% set notes = "review_notes" if mode == "review" else "approval_notes" %}
+        <hr>
+        <h2 class="h4">{% if mode == "review" %}Assessment{% else %}Final Access Decision{% endif %}</h2>
+        <div class="mb-3">
+            <label for="article-notes" class="form-label">{% if mode == "review" %}Review Notes{% else %}Approval Notes{% endif %}</label>
+            <textarea class="form-control" id="article-notes" name="{{ notes }}" rows="4">{{ form[notes].data or '' }}</textarea>
+        </div>
+        <div class="mb-3">
+            <label for="article-outcome" class="form-label">Outcome</label>
+            <select class="form-select" id="article-outcome" name="outcome">
+                <option value="public" {% if form.outcome.data == 'public' %}selected{% endif %}>Public</option>
+                <option value="private" {% if form.outcome.data == 'private' %}selected{% endif %}>Private</option>
+            </select>
+        </div>
+        {% endif %}
+
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <input class="btn btn-dark" type="submit" name="submit" value="{{ {'edit': 'Save', 'review': 'Submit Review', 'approve': 'Approve'}[mode] }}" />
+            <a class="btn btn-outline-dark" href="{{ url_for('main.articles') }}">Cancel</a>
+        </div>
+    </form>
+    {% endif %}
+</main>
+{% endblock %}

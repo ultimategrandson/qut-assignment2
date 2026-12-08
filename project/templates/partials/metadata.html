@@ -1,25 +1,15 @@
-<ul class="dropdown-menu p-2">
-    {% for type_name, items in metadata|groupby("type_name") %}
-        <li>
-            <strong>{{ type_name }}</strong>
-        </li>
-
+{% for type_name, items in metadata|groupby("type_name") %}
+<fieldset class="mb-3">
+    <legend class="h6">{{ type_name }}</legend>
+    <div class="metadata-options">
         {% for m in items %}
-            <li>
-                <div class="form-check">
-                    <input class="form-check-input" 
-                        type="checkbox" 
-                        value="{{ m.id }}" 
-                        name="met"
-                        id="met-{{ m.id }}"
-                        {% if metadata_submit %}onchange="this.form.submit()"{% endif %} 
-                        {% if m.id in selected_metadata %}checked{% endif %}>
-                    <label class="form-check-label" for="met-{{ m.id }}">{{ m.value }}</label>
-                </div>
-            </li>
+        <label class="metadata-option">
+            <input type="checkbox" name="met" value="{{ m.id }}" {% if m.id in selected_metadata %}checked{% endif %}>
+            <span>{{ m.value }}</span>
+        </label>
         {% endfor %}
-
-    {% else %}
-        <p class="text-muted">No metadata</p>
-    {% endfor %}
-</ul>
+    </div>
+</fieldset>
+{% else %}
+<p class="text-muted">No tags available.</p>
+{% endfor %}

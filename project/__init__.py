@@ -1,23 +1,20 @@
 from flask import Flask, render_template
 from flask_mysqldb import MySQL
-from flask_wtf.csrf import CSRFProtect
 
-mysql = MySQL()
-csrf = CSRFProtect()
+mysql = MySQL();
 
 def create_app():
     app = Flask(__name__)
-    app.debug = False  # set to false on release
-
+    app.debug = True # set to false on release
+    
     app.config["SECRET_KEY"] = "SecretKey123"
     app.config["MYSQL_HOST"] = "localhost"
-    app.config["MYSQL_USER"] = "library"
-    app.config["MYSQL_PASSWORD"] = "library"
+    app.config["MYSQL_USER"] = "root"
+    app.config["MYSQL_PASSWORD"] = "root"
     app.config["MYSQL_DB"] = "library"
     app.config["MYSQL_CURSORCLASS"] = "DictCursor"
 
     mysql.init_app(app)
-    csrf.init_app(app)
 
     from . import views
     app.register_blueprint(views.main)
@@ -41,3 +38,4 @@ def create_app():
         ), 500
 
     return app
+

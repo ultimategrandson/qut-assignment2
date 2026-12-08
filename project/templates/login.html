@@ -7,12 +7,6 @@
 <main class="container py-5" style="max-width: 480px;">
     <h1 class="h3 mb-4">Sign In</h1>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-    <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
-    {% endfor %}
-    {% endwith %}
-
     <form method="POST" action="{{ url_for('main.login') }}" novalidate>
         {{ form.hidden_tag() }}
 
@@ -27,10 +21,10 @@
             {% for e in form.password.errors %}<div class="invalid-feedback">{{ e }}</div>{% endfor %}
         </div>
 
-<div class="d-flex flex-wrap align-items-center gap-2">
-    {{ form.submit(class="btn btn-dark") }}
-    <a href="{{ url_for('main.create_account') }}" class="btn btn-outline-dark">Create Account</a>
-</div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {{ form.submit(class="btn btn-dark") }}
+            <a href="{{ url_for('main.create_account') }}" class="btn btn-outline-dark">Create Account</a>
+        </div>
     </form>
 </main>
 

@@ -1,0 +1,7 @@
+{% if form.errors %}
+<div class="alert alert-danger" role="alert">
+    {% for field, errors in form.errors.items() %}
+    <div>{{ form[field].label.text if field in form else field }}: {{ errors|join(" ") }}</div>
+    {% endfor %}
+</div>
+{% endif %}

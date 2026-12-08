@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Request review - {{ article.title }}{% endblock %}
+
+{% block content %}
+<main class="container py-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb p-3">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.articles') }}">Collection</a></li>
+            <li class="breadcrumb-item">{{ article.title }}</li>
+            <li class="breadcrumb-item active" aria-current="page">Request Review</li>
+        </ol>
+    </nav>
+    <h1 class="h2 mb-2">Request Review</h1>
+    <p class="text-muted mb-4">Tell us why <strong>{{ article.title }}</strong> should be reviewed.</p>
+
+    {% include "partials/errors.html" %}
+
+    <form method="post" action="{{ url_for('main.article_request_review', id=article.id) }}" class="card p-4">
+        {{ form.hidden_tag() }}
+        <div class="mb-3">
+            <label for="article-reason" class="form-label">Reason *</label>
+            <textarea class="form-control" id="article-reason" name="reason" rows="5" required>{{ form.reason.data or '' }}</textarea>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <input class="btn btn-dark" type="submit" name="submit" value="Submit Request" />
+            <a class="btn btn-outline-dark" href="{{ url_for('main.articles') }}">Cancel</a>
+        </div>
+    </form>
+</main>
+{% endblock %}

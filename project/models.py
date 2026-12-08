@@ -5,6 +5,7 @@ from flask import session
 
 from . import mysql
 
+
 # Login
 @dataclass
 class User:
@@ -21,7 +22,9 @@ class User:
 def get_user_by_email(email: str):
     with mysql.connection.cursor() as cur:
         cur.execute(
-            "SELECT user.id, user.name, user.email, user.username, user.password_hash, can_review_articles, can_manage_articles, can_manage_users, can_view_restricted, can_request_review, user_group.name AS group_name FROM user JOIN user_group ON user_group.id = user.user_group_id WHERE email = %s",
+            "SELECT user.id, user.name, user.email, user.username, user.password_hash, can_review_articles, "
+            "can_manage_articles, can_manage_users, can_view_restricted, can_request_review, "
+            "user_group.name AS group_name FROM user JOIN user_group ON user_group.id = user.user_group_id WHERE email = %s",
             (email,),
         )
 
@@ -72,11 +75,13 @@ def create_user(name: str, username: str, email: str, password: str, group_name:
     mysql.connection.commit()
     return user_id
 
+
 # Collections
 def get_collections():
     with mysql.connection.cursor() as cur:
         cur.execute("SELECT id, name FROM collection")
         return cur.fetchall()
+
 
 # Articles
 class ArticleStatus(Enum):
@@ -118,6 +123,174 @@ class Article:
     file_url: str
     status: ArticleStatus
     metadata: list[MetadataItem]
+
+    def __init__(self, row: dict):
+        self.id = row["id"]
+        self.collection_id = row["collection_id"]
+        self.collection_name = row["collection_name"]
+        self.added_date = row["added_date"]
+        self.article_date = row["article_date"]
+        self.title = row["title"]
+        self.description = row["description"]
+        self.public_notes = row["public_notes"]
+        self.private_notes = row["private_notes"]
+        self.file_url = row["file_attachment"]
+        self.status = ArticleStatus(row["status"])
+
+@dataclass
+class ArticleReview:
+    id: int
+    article_id: int
+    reviewed_by: int
+    reviewer_name: str
+    review_date: str
+    review_notes: str
+    is_public: bool
+    added_metadata: list[int] # Metadata ids the reviewer wants added
+    removed_metadata: list[int] # Metadata ids the reviewer wants removed
+
+    def __init__(self, row: dict):
+        self.id = row["id"]
+        self.article_id = row["article_id"]
+        self.reviewed_by = row["reviewed_by"]
+        self.reviewer_name = row["reviewer_name"]
+        self.review_date = row["review_date"]
+        self.review_notes = row["review_notes"]
+        self.is_public = bool(row["is_public"])
+        self.added_metadata = []
+        self.removed_metadata = []
+
+# Article page
+def _set_status(id: int, status: ArticleStatus):
+    with mysql.connection.cursor() as cur:
+            cur.execute(
+                "UPDATE article SET status = %s WHERE article.id = %s",
+                (status.value, id)
+            )
+
+def update_article(article: Article):
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            "UPDATE article SET collection_id = %s, article_date = %s, title = %s, "
+            "`description` = %s, public_notes = %s, private_notes = %s, file_attachment = %s "
+            "WHERE article.id = %s",
+            (article.collection_id, article.article_date, article.title,
+             article.description, article.public_notes, article.private_notes,
+             article.file_url, article.id)
+        )
+
+        # Replace the article metadata links with the current list
+        cur.execute("DELETE FROM article_metadata WHERE article_id = %s", (article.id,))
+
+        if article.metadata:
+            cur.executemany(
+                "INSERT INTO article_metadata (article_id, metadata_id) VALUES (%s, %s)",
+                [(article.id, item.id) for item in article.metadata]
+            )
+
+    mysql.connection.commit()
+
+# Review
+def request_review(articleId: int, userId: int, reason: str):
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            "REPLACE INTO article_review_request (article_id, requested_by, reason) "
+            "VALUES (%s, %s, %s)",
+            (articleId, userId, reason)
+        )
+
+        _set_status(articleId, ArticleStatus.REVIEW_REQUESTED)
+
+    mysql.connection.commit()
+
+def add_article_review(article: Article, user_id: int, review_notes: str, is_public: bool, metadata_ids: list[int]):
+    # Store the reviewer tags as changes against the article current tags
+    current_ids = [m.id for m in article.metadata]
+    changes = ([(id, "add") for id in metadata_ids if id not in current_ids] +
+               [(id, "delete") for id in current_ids if id not in metadata_ids])
+
+    with mysql.connection.cursor() as cur:
+        # REPLACE removes any earlier review of this article (and its metadata changes)
+        cur.execute(
+            "REPLACE INTO article_review (article_id, reviewed_by, review_notes, is_public) "
+            "VALUES (%s, %s, %s, %s)",
+            (article.id, user_id, review_notes, is_public)
+        )
+
+        review_id = cur.lastrowid
+
+        if changes:
+            cur.executemany(
+                "INSERT INTO article_review_metadata (article_review_id, metadata_id, `action`) "
+                "VALUES (%s, %s, %s)",
+                [(review_id, id, action) for id, action in changes]
+            )
+
+    _set_status(article.id, ArticleStatus.PENDING_APPROVAL)
+    mysql.connection.commit()
+
+def get_article_review(article_id: int):
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            "SELECT article_review.*, user.name AS reviewer_name "
+            "FROM article_review JOIN user ON user.id = article_review.reviewed_by "
+            "WHERE article_review.article_id = %s",
+            (article_id,)
+        )
+
+        row = cur.fetchone()
+
+        if row is None:
+            return None
+
+        review = ArticleReview(row)
+
+        cur.execute(
+            "SELECT metadata_id, `action` FROM article_review_metadata WHERE article_review_id = %s",
+            (review.id,)
+        )
+
+        for row in cur:
+            if row["action"] == "add":
+                review.added_metadata.append(row["metadata_id"])
+            else:
+                review.removed_metadata.append(row["metadata_id"])
+
+        return review
+
+# Approval
+def approve_article(article: Article, user_id: int, approval_notes: str, is_public: bool):
+    # Saves the approved tags
+    update_article(article)
+
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            "REPLACE INTO article_approval (article_id, approved_by, approval_notes, is_public) "
+            "VALUES (%s, %s, %s, %s)",
+            (article.id, user_id, approval_notes, is_public)
+        )
+
+    _set_status(article.id, ArticleStatus.PUBLIC if is_public else ArticleStatus.RESTRICTED)
+    mysql.connection.commit()
+
+def get_article(id: int):
+   with mysql.connection.cursor() as cur:
+        cur.execute(
+            "SELECT article.*, collection.name AS collection_name "
+            "FROM article JOIN collection ON collection.id = article.collection_id "
+            "WHERE article.id = %s",
+            (id,)
+        )
+
+        row = cur.fetchone()
+
+        if row is None:
+            return None
+
+        article = Article(row)
+        article.metadata = get_article_metadata(article.id)
+
+        return article
 
 # Home page (filtering)
 def _add_params(lst):
@@ -169,20 +342,9 @@ def _get_articles(collectionIds: list[int] | None,
         page: list[Article] = []
         
         for row in articleCursor:
-            page.append(Article(
-                row["id"],
-                row["collection_id"],
-                row["collection_name"],
-                row["added_date"],
-                row["article_date"],
-                row["title"],
-                row["description"],
-                row["public_notes"],
-                row["private_notes"],
-                row["file_attachment"],
-                ArticleStatus(row["status"]),
-                get_article_metadata(row["id"])
-            ))
+            article = Article(row)
+            article.metadata = get_article_metadata(article.id)
+            page.append(article)
 
         return page
 
@@ -198,17 +360,13 @@ def get_all_articles(collectionIds: list[int] | None,
 
 def get_article_count(collectionIds: list[int] | None,
                    statuses: list[ArticleStatus] | None,
-                   metadataIds: list[int] | None,
-                   search_term: str | None = None) -> int:
+                   metadataIds: list[int] | None) -> int:
     where, params = _build_filter(collectionIds, statuses, metadataIds)
-    if search_term:
-        clause = "(title LIKE %s OR description LIKE %s OR public_notes LIKE %s)"
-        where = (where + " AND " if where else " WHERE ") + clause
-        term = f"%{search_term}%"
-        params += [term, term, term]
+
     with mysql.connection.cursor() as cur:
         cur.execute(f"SELECT COUNT(*) AS total FROM article{where}", params)
         return cur.fetchone()["total"]
+
 
 # Metadata
 def get_article_metadata(articleId: int):
@@ -250,188 +408,7 @@ def get_metadata():
 
     return items
 
-#def get_metadata_types():
-#    with mysql.connection.cursor() as cur:
-#        cur.execute("SELECT id, name FROM metadata_type")
-#        return cur.fetchall()
 
-# Single article and assessment records
-def get_article(article_id: int):
-    with mysql.connection.cursor() as cur:
-        cur.execute(
-            """SELECT article.*, collection.name AS collection_name
-               FROM article JOIN collection ON collection.id=article.collection_id
-               WHERE article.id=%s""",
-            (article_id,)
-        )
-        row = cur.fetchone()
-    if not row:
-        return None
-    return Article(
-        row["id"], row["collection_id"], row["collection_name"],
-        row["added_date"], row["article_date"], row["title"],
-        row["description"], row["public_notes"], row["private_notes"],
-        row["file_attachment"], ArticleStatus(row["status"]),
-        get_article_metadata(row["id"])
-    )
-
-
-def search_articles(collectionIds=None, statuses=None, metadataIds=None,
-                    search_term=None, offset=0, count=100):
-    where, params = _build_filter(collectionIds, statuses, metadataIds)
-    if search_term:
-        clause = "(article.title LIKE %s OR article.description LIKE %s OR article.public_notes LIKE %s)"
-        if where:
-            where += " AND " + clause
-        else:
-            where = " WHERE " + clause
-        term = f"%{search_term}%"
-        params += [term, term, term]
-    sql = ("SELECT article.*, collection.name AS collection_name "
-           "FROM article JOIN collection ON collection.id = article.collection_id")
-    with mysql.connection.cursor() as cur:
-        cur.execute(f"{sql}{where} ORDER BY added_date DESC LIMIT %s OFFSET %s",
-                    params + [count, offset])
-        result = []
-        for row in cur.fetchall():
-            result.append(Article(
-                row["id"], row["collection_id"], row["collection_name"],
-                row["added_date"], row["article_date"], row["title"],
-                row["description"], row["public_notes"], row["private_notes"],
-                row["file_attachment"], ArticleStatus(row["status"]),
-                get_article_metadata(row["id"])
-            ))
-        return result
-
-
-def create_article(collection_id, title, description, public_notes,
-                   private_notes, file_attachment, article_date, metadata_ids):
-    with mysql.connection.cursor() as cur:
-        cur.execute(
-            """INSERT INTO article
-               (collection_id, title, description, public_notes, private_notes,
-                file_attachment, article_date, status)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, 'review_requested')""",
-            (collection_id, title, description, public_notes, private_notes,
-             file_attachment, article_date or None)
-        )
-        article_id = cur.lastrowid
-        for metadata_id in metadata_ids:
-            cur.execute("INSERT INTO article_metadata (article_id, metadata_id) VALUES (%s, %s)",
-                        (article_id, metadata_id))
-    mysql.connection.commit()
-    return article_id
-
-
-def update_article(article_id, collection_id, title, description, public_notes,
-                   private_notes, file_attachment, article_date, metadata_ids):
-    with mysql.connection.cursor() as cur:
-        cur.execute(
-            """UPDATE article SET collection_id=%s, title=%s, description=%s,
-               public_notes=%s, private_notes=%s, file_attachment=%s,
-               article_date=%s WHERE id=%s""",
-            (collection_id, title, description, public_notes, private_notes,
-             file_attachment, article_date or None, article_id)
-        )
-        cur.execute("DELETE FROM article_metadata WHERE article_id=%s", (article_id,))
-        for metadata_id in metadata_ids:
-            cur.execute("INSERT INTO article_metadata (article_id, metadata_id) VALUES (%s, %s)",
-                        (article_id, metadata_id))
-    mysql.connection.commit()
-
-
-def delete_article(article_id):
-    with mysql.connection.cursor() as cur:
-        cur.execute("DELETE FROM article WHERE id=%s", (article_id,))
-    mysql.connection.commit()
-
-
-def get_article_review(article_id):
-    with mysql.connection.cursor() as cur:
-        cur.execute("""SELECT article_review.*, user.name AS reviewer_name
-                       FROM article_review JOIN user ON user.id=article_review.reviewed_by
-                       WHERE article_id=%s""", (article_id,))
-        return cur.fetchone()
-
-
-def get_article_approval(article_id):
-    with mysql.connection.cursor() as cur:
-        cur.execute("""SELECT article_approval.*, user.name AS approver_name
-                       FROM article_approval JOIN user ON user.id=article_approval.approved_by
-                       WHERE article_id=%s""", (article_id,))
-        return cur.fetchone()
-
-
-def submit_article_review(article_id, reviewer_id, notes, is_public,
-                          selected_metadata):
-    current_ids = {item.id for item in get_article_metadata(article_id)}
-    selected_ids = set(selected_metadata)
-    with mysql.connection.cursor() as cur:
-        cur.execute(
-            """INSERT INTO article_review
-               (article_id, reviewed_by, review_notes, is_public)
-               VALUES (%s, %s, %s, %s)""",
-            (article_id, reviewer_id, notes, is_public)
-        )
-        review_id = cur.lastrowid
-        for metadata_id in selected_ids - current_ids:
-            cur.execute("""INSERT INTO article_review_metadata
-                           (article_review_id, metadata_id, `action`)
-                           VALUES (%s, %s, 'add')""", (review_id, metadata_id))
-        for metadata_id in current_ids - selected_ids:
-            cur.execute("""INSERT INTO article_review_metadata
-                           (article_review_id, metadata_id, `action`)
-                           VALUES (%s, %s, 'delete')""", (review_id, metadata_id))
-        cur.execute("UPDATE article SET status='pending_approval' WHERE id=%s", (article_id,))
-    mysql.connection.commit()
-
-
-def submit_article_approval(article_id, approver_id, notes, is_public,
-                            collection_id, title, description, public_notes,
-                            private_notes, file_attachment, article_date,
-                            selected_metadata):
-    with mysql.connection.cursor() as cur:
-        review = get_article_review(article_id)
-        if not review:
-            raise ValueError("An article must be reviewed before approval.")
-        cur.execute(
-            """UPDATE article SET collection_id=%s, title=%s, description=%s,
-               public_notes=%s, private_notes=%s, file_attachment=%s,
-               article_date=%s, status=%s WHERE id=%s""",
-            (collection_id, title, description, public_notes, private_notes,
-             file_attachment, article_date or None,
-             "public" if is_public else "private", article_id)
-        )
-        cur.execute("DELETE FROM article_metadata WHERE article_id=%s", (article_id,))
-        for metadata_id in selected_metadata:
-            cur.execute("INSERT INTO article_metadata (article_id, metadata_id) VALUES (%s, %s)",
-                        (article_id, metadata_id))
-        cur.execute(
-            """INSERT INTO article_approval
-               (article_id, approved_by, approval_notes, is_public)
-               VALUES (%s, %s, %s, %s)""",
-            (article_id, approver_id, notes, is_public)
-        )
-    mysql.connection.commit()
-
-
-def get_reviewed_metadata_ids(article_id):
-    current_ids = {item.id for item in get_article_metadata(article_id)}
-    with mysql.connection.cursor() as cur:
-        cur.execute(
-            """SELECT metadata_id, `action` FROM article_review_metadata
-               WHERE article_review_id=(SELECT id FROM article_review WHERE article_id=%s)""",
-            (article_id,)
-        )
-        amendments = cur.fetchall()
-    for amendment in amendments:
-        if amendment["action"] == "add":
-            current_ids.add(amendment["metadata_id"])
-        elif amendment["action"] == "delete":
-            current_ids.discard(amendment["metadata_id"])
-    return sorted(current_ids)
-
-### NOT IMPLEMENTED
 # Actions
 class UserSession:
     id: int | None
@@ -455,73 +432,69 @@ class UserSession:
     def active(self):
         return self.id is not None
 
-class Actions(Enum):
+class Action(Enum):
     EDIT = "edit" # This article can be edited by the user
     VIEW = "view" # The article can be viewed by the user
-    DELETE = "delete" # The article can be deleted by the user
-    REVIEW = "review" # The article can be reviewed by the user
     REQUEST_REVIEW = "request_review" # The user can request for a review
+    REVIEW = "review" # The article can be reviewed by the user
     APPROVE = "approve" # The article can be approved by the user
+    DELETE = "delete" # The article can be deleted by the user
+    
+    @property
+    def label(self):
+        return self.value.replace("_", " ").capitalize()
 
-class Workflow:
-    article: Article
-    session: UserSession
+# Gets the available actions that can be performed on an article based on the article's
+# status and user's policies
+def get_actions(article: Article, session: UserSession) -> list[Action]:
+    allowed: set[Action] = set()
 
-    def __init__(self, article: Article, session: UserSession):
-        self.article = article
-        self.session = session
+    # Logged out user
+    if not session.active:
+        if article.status == ArticleStatus.PUBLIC:
+            return [Action.VIEW]
 
-    def get_actions(self) -> list[Actions]:
-        allowed: list[Actions] = []
+    # Logged in user
+    if article.status == ArticleStatus.PUBLIC:
+        allowed.add(Action.VIEW)
 
-        # Logged out user
-        if not self.session.active:
-            if self.article.status == ArticleStatus.PUBLIC:
-                allowed.append(Actions.VIEW)
+        if session.can_manage_articles:
+            allowed.add(Action.EDIT)
+            allowed.add(Action.DELETE)
 
-            return allowed
+    if article.status == ArticleStatus.PRIVATE:
+        if session.can_manage_articles:
+            allowed.add(Action.EDIT)
+            allowed.add(Action.VIEW)
+            allowed.add(Action.REQUEST_REVIEW)
+            allowed.add(Action.DELETE)
 
-        # Logged in user
-        if self.article.status == ArticleStatus.PUBLIC:
-            allowed.append(Actions.VIEW)
+        if session.can_request_review:
+            allowed.add(Action.REQUEST_REVIEW)
 
-            if self.session.can_manage_articles:
-                allowed.append(Actions.EDIT)
-                allowed.append(Actions.DELETE)
+    if article.status == ArticleStatus.REVIEW_REQUESTED:
+        if session.can_manage_articles:
+            allowed.add(Action.EDIT)
+            allowed.add(Action.VIEW)
+            allowed.add(Action.DELETE)
 
-        if self.article.status == ArticleStatus.PRIVATE:
-            if self.session.can_manage_articles:
-                allowed.append(Actions.EDIT)
-                allowed.append(Actions.VIEW)
-                allowed.append(Actions.REQUEST_REVIEW)
-                allowed.append(Actions.DELETE)
+        if session.can_review_articles:
+            allowed.add(Action.VIEW)
+            allowed.add(Action.REVIEW)
 
-            if self.session.can_request_review:
-                allowed.append(Actions.REQUEST_REVIEW)
+    if article.status == ArticleStatus.PENDING_APPROVAL:
+        if session.can_manage_articles:
+            allowed.add(Action.VIEW)
+            allowed.add(Action.APPROVE)
 
-        if self.article.status == ArticleStatus.REVIEW_REQUESTED:
-            if self.session.can_manage_articles:
-                allowed.append(Actions.EDIT)
-                allowed.append(Actions.VIEW)
-                allowed.append(Actions.DELETE)
+    if article.status == ArticleStatus.RESTRICTED:
+        if session.can_view_restricted:
+            allowed.add(Action.VIEW)
+        
+        if session.can_view_restricted and session.can_manage_articles:
+            allowed.add(Action.EDIT)
+            allowed.add(Action.VIEW)
+            allowed.add(Action.REQUEST_REVIEW) # Maybe to do a re-review?
+            allowed.add(Action.DELETE)
 
-            if self.session.can_review_articles:
-                allowed.append(Actions.VIEW)
-                allowed.append(Actions.REVIEW)
-
-        if self.article.status == ArticleStatus.PENDING_APPROVAL:
-            if self.session.can_manage_articles:
-                allowed.append(Actions.VIEW)
-                allowed.append(Actions.APPROVE)
-
-        if self.article.status == ArticleStatus.RESTRICTED:
-            if self.session.can_manage_articles:
-                allowed.append(Actions.EDIT)
-                allowed.append(Actions.VIEW)
-                allowed.append(Actions.REQUEST_REVIEW) # Maybe to do a re-review?
-                allowed.append(Actions.DELETE)
-
-            if self.session.can_view_restricted:
-                allowed.append(Actions.VIEW)
-
-        return allowed
+    return [a for a in Action if a in allowed] # Return an ordered list

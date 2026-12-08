@@ -1,0 +1,13 @@
+{% if article.file_url and article.file_url != "temp" %}
+{% set ext = article.file_url.rsplit('.', 1)[-1]|lower %}
+{% set url = url_for('static', filename='img/' ~ article.file_url) %}
+{% if ext in ['png', 'jpg', 'jpeg', 'gif'] %}
+<a href="{{ url }}"><img class="img-fluid rounded border w-100 item-detail-image" src="{{ url }}" alt="{{ article.title }}"
+    onerror="this.parentElement.style.display='none';this.parentElement.nextElementSibling.style.display='flex'"></a>
+<div class="image-placeholder align-items-center justify-content-center" style="display:none">Item image unavailable</div>
+{% else %}
+<a class="btn btn-outline-dark" target="_blank" rel="noopener" href="{{ url }}">Open attachment</a>
+{% endif %}
+{% else %}
+<div class="image-placeholder d-flex align-items-center justify-content-center">No item image available</div>
+{% endif %}

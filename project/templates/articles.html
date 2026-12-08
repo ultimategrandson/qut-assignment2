@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+
 {% block title %}Collection{% endblock %}
+
 {% block content %}
 <div id="top"></div>
 <main class="container py-5">
@@ -11,17 +13,13 @@
 
     {% include "partials/filters.html" %}
 
-    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-        <h2 class="h3 mb-0">Collection Items</h2>
-        {% if session.get("can_manage_articles") %}
-        <a class="btn btn-dark" href="{{ url_for('main.add_article') }}">Add Collection Item</a>
-        {% endif %}
-    </div>
-
+    <h2 class="h3 mb-3">Collection Items</h2>
     <p class="text-muted">
-    {{ articles|length }} item(s) shown on this page
-    {% if total_pages > 1 %}(Page {{ page }} of {{ total_pages }}){% endif %}.
-</p>
+        {{ articles|length }} item(s) shown on this page
+        {%- if total_pages > 1 %} (Page {{ page }} of {{ total_pages }}){% endif %}.
+    </p>
+
+    <!-- Articles -->
     <div class="row g-4">
         {% for article in articles %}
         <div class="col-12 col-sm-6 col-lg-4">
@@ -30,12 +28,13 @@
         {% else %}
         <div class="col-12">
             <div class="alert alert-light border">
-                <p class="mb-2">No collection items match your search or filters.</p>
+                <p class="mb-2">No collection items match your filters.</p>
                 <a href="{{ url_for('main.articles') }}" class="btn btn-outline-dark btn-sm">Clear filters</a>
             </div>
         </div>
         {% endfor %}
     </div>
+
     {% include "partials/pager.html" %}
     <a href="#top" class="back-to-top" aria-label="Back to top">Back to Top</a>
 </main>

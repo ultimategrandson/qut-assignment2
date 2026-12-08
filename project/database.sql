@@ -1,6 +1,7 @@
 CREATE DATABASE IF NOT EXISTS `library`;
 USE `library`;
 
+DROP TABLE IF EXISTS article_review_request;
 DROP TABLE IF EXISTS article_review_metadata;
 DROP TABLE IF EXISTS article_review;
 DROP TABLE IF EXISTS article_approval;
@@ -82,6 +83,16 @@ CREATE TABLE article_metadata (
     FOREIGN KEY (metadata_id) REFERENCES metadata(id) ON DELETE CASCADE
 );
 
+CREATE TABLE article_review_request (
+    id                  INT AUTO_INCREMENT PRIMARY KEY,
+    article_id          INT NOT NULL UNIQUE,
+    request_date        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    requested_by        INT NOT NULL,
+    reason              TEXT,
+    FOREIGN KEY (article_id) REFERENCES article(id) ON DELETE CASCADE,
+    FOREIGN KEY (requested_by) REFERENCES `user`(id)
+);
+
 CREATE TABLE article_review (
     id                  INT AUTO_INCREMENT PRIMARY KEY,
     article_id          INT NOT NULL UNIQUE,
@@ -113,7 +124,6 @@ CREATE TABLE article_approval (
     FOREIGN KEY (approved_by) REFERENCES `user`(id)
 );
 
-
 -- Test data
 INSERT INTO metadata_type (id, `name`) VALUES
     (1, 'Country'),
@@ -127,20 +137,19 @@ INSERT INTO metadata (id, metadata_type_id, `value`) VALUES
     (5, 2, 'Female');
 
 INSERT INTO user_group (id, `name`, can_review_articles, can_manage_articles, can_manage_users, can_view_restricted, can_request_review) VALUES
-    (1, 'Library Admin', 0, 1, 1, 1, 0),
-    (2, 'Reviewers',     1, 0, 0, 1, 0),
+    (1, 'Library Admin', 1, 1, 1, 1, 1),
+    (2, 'Reviewers',     1, 0, 0, 0, 1),
     (3, 'Digitizers',    0, 1, 0, 0, 0),
     (4, 'Public',        0, 0, 0, 0, 1);
 
+-- All passwords are "password"
 INSERT INTO `user` (id, user_group_id, `name`, email, username, password_hash) VALUES
-    (1, 1, 'Bob Blobson (Admin)',     'bob@example.com',   'bob', 'scrypt:32768:8:1$AR6tFD6bFJDZH1xb$7110a433e2f8fb417d5f6699d179d31f5d7fd99ca1cd634656e281ecb469e138d7066c624d1946bc7c160ccbd2931b93ee29417b985af48fac5777a7f4791f46'),
-    (2, 2, 'Sue Suez (Reviewer)',        'sue@example.com',   'sue', 'scrypt:32768:8:1$H8ksIQI4dO6ODMju$230fa7a8b3151c1b95da66d5b1cd4633dc080d468f04dab3dbaab9b78e98fd7f843d97a19bc2692ef5ce456007e3a2cfdae916714e88ef1520f1f82c601992b5'),
-    (3, 3, 'Barry Barriwicz (Digitizer)', 'barry@example.com', 'bimmy', 'scrypt:32768:8:1$SGMghiUiRgN5BvgX$a953b3476e9fa02882ded298d2b4b0befee1a383327844eb5b03590018b92bd7f5c568de49ae191fbc19f738e8f343f86977dfc82b7095065f31d203b0d47018'),
-    (4, 4, 'Jimmy Jimpson (Public)',   'jimmy@example.com', 'jimmy', 'scrypt:32768:8:1$jzqTr5sRmsqoxaaI$32d06b1d164d43b2bb0ed9c4b8491b005050a8f275ab809a6b80a9176641aaf6f0bd1ca3e8345c06fbc0d23dd8852b6a8f9f08df53ea01e107fde460d49b3c0e');
-
-INSERT INTO user_metadata (user_id, metadata_id) VALUES
-    (2, 1),
-    (2, 5);
+    (1, 1, 'Admin User (Admin)',         'admin@example.com',   'John', 'scrypt:32768:8:1$DyWeFzJFFgnuuqkC$2345068001ddfea006cd58ea2e7e097dcbcc1a5ac762801ff906c4bb2683d871858e0842fe8978d1171a5855746a1f0827e6935835bcb7eb2857f2422415bebf'),
+    (2, 2, 'Reviewer User (Reviewer)',         'reviewer@example.com',   'Bob', 'scrypt:32768:8:1$DyWeFzJFFgnuuqkC$2345068001ddfea006cd58ea2e7e097dcbcc1a5ac762801ff906c4bb2683d871858e0842fe8978d1171a5855746a1f0827e6935835bcb7eb2857f2422415bebf'),
+    (3, 3, 'Digitizer (Digitizer)', 'digitizer@example.com', 'Sue', 'scrypt:32768:8:1$DyWeFzJFFgnuuqkC$2345068001ddfea006cd58ea2e7e097dcbcc1a5ac762801ff906c4bb2683d871858e0842fe8978d1171a5855746a1f0827e6935835bcb7eb2857f2422415bebf'),
+    (4, 4, 'Public User 1 (Public)',      'public1@example.com', 'Jane', 'scrypt:32768:8:1$DyWeFzJFFgnuuqkC$2345068001ddfea006cd58ea2e7e097dcbcc1a5ac762801ff906c4bb2683d871858e0842fe8978d1171a5855746a1f0827e6935835bcb7eb2857f2422415bebf'),
+    (5, 4, 'Public User 2 (Public)',      'public2@example.com', 'Simon', 'scrypt:32768:8:1$DyWeFzJFFgnuuqkC$2345068001ddfea006cd58ea2e7e097dcbcc1a5ac762801ff906c4bb2683d871858e0842fe8978d1171a5855746a1f0827e6935835bcb7eb2857f2422415bebf'),
+    (6, 4, 'Public User 3 (Public)',      'public3@example.com', 'Alex', 'scrypt:32768:8:1$DyWeFzJFFgnuuqkC$2345068001ddfea006cd58ea2e7e097dcbcc1a5ac762801ff906c4bb2683d871858e0842fe8978d1171a5855746a1f0827e6935835bcb7eb2857f2422415bebf');
 
 INSERT INTO `collection` (id, `name`) VALUES
     (1, 'Collection A'),
@@ -150,30 +159,7 @@ INSERT INTO `collection` (id, `name`) VALUES
 INSERT INTO article (id, collection_id, added_date, article_date, title, `description`, public_notes, private_notes, file_attachment, `status`) VALUES
     (1, 1, '2026-06-15', '1965-03-12', 'Canoe',           'This is a picture of a canoe', 'Made from a tree', NULL,                    'img1.jpg', 'pending_approval'),
     (2, 2, '2026-06-20', '1972-09-04', 'Secret ceremony', 'Something',                    NULL,               'Should remain private', 'img2.jpg', 'private'),
-    (3, 3, '2026-06-10', '1988-11-21', 'Artwork',         'This is some art',             'Drawn with paint', NULL,                    'img3.jpg', 'public');
-
-INSERT INTO article_metadata (article_id, metadata_id) VALUES
-    (1, 1), (1, 4), (1, 5),
-    (2, 4), (2, 1),
-    (3, 4), (3, 5), (3, 3), (3, 2), (3, 1);
-
-INSERT INTO article_review (id, article_id, reviewed_by, review_date, review_notes, is_public) VALUES
-    (1, 1, 2, '2026-11-01', 'No notes',                         1),
-    (2, 3, 2, '2026-07-01', 'Nice',                             1),
-    (3, 2, 2, '2026-07-01', 'Shouldn''t be available to public', 0);
-
-INSERT INTO article_review_metadata (article_review_id, metadata_id, `action`) VALUES
-    (1, 2, 'add'),
-    (1, 3, 'add'),
-    (1, 1, 'delete');
-
-INSERT INTO article_approval (id, article_id, approved_by, approved_date, approval_notes, is_public) VALUES
-    (1, 3, 1, '2026-08-02', NULL,     1),
-    (2, 2, 1, '2026-08-03', 'Agreed', 0);
-
--- Added test data batch: expands article count from 3 to 15 (IDs 4..15)
--- along with matching article_metadata, article_review, article_review_metadata, and article_approval rows.
-INSERT INTO article (id, collection_id, added_date, article_date, title, `description`, public_notes, private_notes, file_attachment, `status`) VALUES
+    (3, 3, '2026-06-10', '1988-11-21', 'Artwork',         'This is some art',             'Drawn with paint', NULL,                    'img3.jpg', 'public'),
     (4,  1, '2026-07-05 10:15:00', '1978-06-19', 'Basket weaving',            'Traditional woven reed basket',             'Woven from river reeds',              NULL,                               'img4.jpg',   'public'),
     (5,  2, '2026-07-12 14:30:00', '1981-02-08', 'Restricted ledger',         'Archival register with sensitive notes',       NULL,                                  'Restricted access only',           'img5.jpg',   'restricted'),
     (6,  3, '2026-07-20 09:00:00', '1990-09-14', 'Story map',                 'Annotated regional map',                    'Includes landmark annotations',       NULL,                               'img6.jpg',   'review_requested'),
@@ -188,6 +174,9 @@ INSERT INTO article (id, collection_id, added_date, article_date, title, `descri
     (15, 1, '2026-09-05 16:00:00', '1971-01-19', 'River camp photograph',     'Black-and-white photograph of river camp',  'Archival silver gelatin print',       NULL,                               'img15.jpg',  'review_requested');
 
 INSERT INTO article_metadata (article_id, metadata_id) VALUES
+    (1, 1), (1, 4), (1, 5),
+    (2, 4), (2, 1),
+    (3, 4), (3, 5), (3, 3), (3, 2), (3, 1),
     (4,  2), (4,  5),
     (5,  1), (5,  3), (5,  4),
     (6,  3), (6,  4), (6,  5),
@@ -202,6 +191,9 @@ INSERT INTO article_metadata (article_id, metadata_id) VALUES
     (15, 3), (15, 4);
 
 INSERT INTO article_review (id, article_id, reviewed_by, review_date, review_notes, is_public) VALUES
+    (1, 1, 2, '2026-11-01', 'No notes',                         1),
+    (2, 3, 2, '2026-07-01', 'Nice',                             1),
+    (3, 2, 2, '2026-07-01', 'Shouldn''t be available to public', 0),
     (4,  4,  2, '2026-07-10 12:00:00', 'Approved for public display',  1),
     (5,  5,  2, '2026-07-18 15:10:00', 'Keep restricted',              0),
     (6,  7,  2, '2026-08-05 09:40:00', 'Ready for admin approval',     1),
@@ -214,6 +206,9 @@ INSERT INTO article_review (id, article_id, reviewed_by, review_date, review_not
     (13, 14, 2, '2026-09-03 09:20:00', 'Approved language resource',   1);
 
 INSERT INTO article_review_metadata (article_review_id, metadata_id, `action`) VALUES
+    (1, 2, 'add'),
+    (1, 3, 'add'),
+    (1, 1, 'delete'),
     (4,  1, 'add'),
     (5,  2, 'add'),
     (6,  5, 'add'),
@@ -223,6 +218,8 @@ INSERT INTO article_review_metadata (article_review_id, metadata_id, `action`) V
     (12, 1, 'add');
 
 INSERT INTO article_approval (id, article_id, approved_by, approved_date, approval_notes, is_public) VALUES
+    (1, 3, 1, '2026-08-02', NULL,     1),
+    (2, 2, 1, '2026-08-03', 'Agreed', 0),
     (3, 4,  1, '2026-07-11 10:00:00', 'Published to public view',     1),
     (4, 5,  1, '2026-07-19 16:00:00', 'Restricted access confirmed',  0),
     (5, 9,  1, '2026-08-17 10:30:00', 'Public audio enabled',         1),
