@@ -1,10 +1,4 @@
-{% set button_order = ['view', 'edit', 'delete', 'review', 'approve'] %}
-
-{% for action in button_order %}
-    {% for a in article.actions if a.value == action and a.value != mode %}
-        <a href="{{ url_for('main.article_' ~ a.value, id=article.id) }}"
-            class="btn {% if a.value == 'view' %}btn-dark{% elif a.value == 'delete' %}btn-outline-danger{% else %}btn-outline-dark{% endif %}">
-            {{ a.label }}
-        </a>
-    {% endfor %}
+{% for a in article.actions if a.value != mode %}
+<a href="{{ url_for('main.article_' ~ a.value, id=article.id) }}"
+    class="btn {% if a.value == 'view' %}btn-dark{% elif a.value == 'delete' %}btn-outline-danger{% else %}btn-outline-dark{% endif %}">{{ a.label }}</a>
 {% endfor %}
