@@ -16,6 +16,9 @@
             <span class="badge article-status status-{{ article.status.value }}">{{ article.status.label }}</span>
         </div>
         <p class="card-text">{{ (article.description or "No description provided.")|truncate(150) }}</p>
+        <p class="card-text">
+            <strong>{{ article.collection_name|upper }}</strong>
+        </p>
         <div class="small text-muted mb-3">
             {% for type_name, items in article.metadata|groupby("type_name") %}
             <div><strong>{{ type_name }}:</strong> {{ items|map(attribute="value")|join("; ") }}</div>

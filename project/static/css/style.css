@@ -254,22 +254,6 @@ a:hover {
 /* Pending review */
 
 .status-review_requested {
-    background-color: var(--yellow);
-    color: var(--black);
-    border: 1px solid #A77C00;
-}
-
-/* Pending approval */
-
-.status-pending_approval {
-    background-color: #F0E2C5;
-    color: #604A0C;
-    border: 1px solid #B99B59;
-}
-
-/* Review requested */
-
-.status-review_requested {
     background-color: #F2DAD7;
     color: #842D26;
     border: 1px solid var(--red);
@@ -284,6 +268,16 @@ a:hover {
     font-weight: 700;
     border-radius: 4px;
 }
+
+/* Pending approval */
+
+.status-pending_approval {
+    background-color: #F0E2C5;
+    color: #604A0C;
+    border: 1px solid #B99B59;
+}
+
+
 
 
 /* 10. BREADCRUMB NAVIGATION */
@@ -425,19 +419,24 @@ html {
 }
 
 .back-to-top {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    z-index: 1000;
     display: inline-block;
     background-color: var(--cream);
     color: var(--muted);
-    padding: 10px 18px;
+    padding: 6px 12px;
     border-radius: 5px;
-    font-size: 14px;
+    font-size: 12px;
     font-weight: 600;
     border: 1px solid var(--black);
+    text-decoration: none;
     transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 .back-to-top:hover {
-    background-color: var(--black);
+    background-color: var(--red);
     color: var(--white);
     text-decoration: none;
 }
@@ -573,9 +572,6 @@ html {
     color: var(--muted);
 }
 
-.site-footer {
-    color: var(--white);
-}
 .site-footer p, .site-footer small {
     color: var(--white);
 }
