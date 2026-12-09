@@ -211,7 +211,8 @@ INSERT INTO article_metadata (article_id, metadata_id) VALUES
 INSERT INTO article_review_request (id, article_id, request_date, requested_by, reason) VALUES
     (1, 6,  '2026-07-21 09:00:00', 4, 'Request cultural review of the regional map and its annotations.'),
     (2, 15, '2026-09-06 10:00:00', 5, 'Request review of the historical river camp photograph.'),
-    (3, 16, '2026-09-11 09:30:00', 6, 'Request review of the historical community photograph.');
+    (3, 16, '2026-09-11 09:30:00', 6, 'Request review of the historical community photograph.'),
+    (4, 17, '2026-09-11 11:30:00', 6, 'Request review of the contemporary canvas artwork.');
 
 INSERT INTO article_review (id, article_id, reviewed_by, review_date, review_notes, is_public) VALUES
     (1, 1, 2, '2026-11-01', 'No notes',                         1),
@@ -226,7 +227,8 @@ INSERT INTO article_review (id, article_id, reviewed_by, review_date, review_not
     (10, 11, 2, '2026-08-23 11:30:00', 'Verified historical record',   1),
     (11, 12, 2, '2026-08-26 10:15:00', 'Approved for public display',  1),
     (12, 13, 2, '2026-08-29 15:45:00', 'Awaiting final approval',      1),
-    (13, 14, 2, '2026-09-03 09:20:00', 'Approved language resource',   1);
+    (13, 14, 2, '2026-09-03 09:20:00', 'Approved language resource',   1),
+    (14, 17, 2, '2026-09-11 14:20:00', 'Awaiting final approval',      1);
 
 INSERT INTO article_review_metadata (article_review_id, metadata_id, `action`) VALUES
     (1, 2, 'add'),
