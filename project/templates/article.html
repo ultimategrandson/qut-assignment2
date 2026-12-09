@@ -119,8 +119,9 @@
     {% if mode == "approve" %}
     <section class="cultural-notice p-4 mb-4">
         <h2 class="h5">Community Review Recommendation</h2>
-        <p><strong>Reviewer:</strong> {{ review.reviewer_name }} | <strong>Date:</strong> {{ review.review_date }}</p>
-        <p><strong>Recommended outcome:</strong> {{ "Public" if review.is_public else "Private" }}</p>
+        <p class="mb-1"><strong>Reviewer:</strong> {{ review.reviewer_name }}</p>
+        <p class="mb-1"><strong>Date:</strong> {{ review.review_date }}</p>
+        <p class="mb-1"><strong>Recommended outcome:</strong> {{ "Public" if review.is_public else "Private" }}</p>
         <p class="mb-0"><strong>Review notes:</strong> {{ review.review_notes or "None" }}</p>
     </section>
     {% endif %}
