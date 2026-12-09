@@ -571,10 +571,6 @@ html {
     border-color: #B8B0A4;
     color: var(--muted);
 }
-
-.site-footer p, .site-footer small {
-    color: var(--white);
-}
 .navbar .btn-link {
     color: #E8E8E8;
     text-decoration: none;

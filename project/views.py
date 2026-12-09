@@ -7,7 +7,7 @@ from project.forms import CreateAccountForm, LoginForm, ArticleEditForm, Article
 
 main = Blueprint("main", __name__)
 
-PAGE_SIZE = 10
+PAGE_SIZE = 12
 
 # Landing page
 @main.route("/")
