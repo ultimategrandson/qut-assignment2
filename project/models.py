@@ -433,12 +433,12 @@ class UserSession:
         return self.id is not None
 
 class Action(Enum):
-    EDIT = "edit" # This article can be edited by the user
     VIEW = "view" # The article can be viewed by the user
+    EDIT = "edit" # This article can be edited by the user
+    DELETE = "delete" # The article can be deleted by the user
     REQUEST_REVIEW = "request_review" # The user can request for a review
     REVIEW = "review" # The article can be reviewed by the user
     APPROVE = "approve" # The article can be approved by the user
-    DELETE = "delete" # The article can be deleted by the user
     
     @property
     def label(self):
