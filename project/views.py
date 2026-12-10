@@ -1,6 +1,6 @@
 import math
 
-from flask import Blueprint, request, render_template, redirect, url_for, flash, session
+from flask import Blueprint, Request, request, render_template, url_for, flash, session
 
 from project import models
 from project.forms import CreateAccountForm, LoginForm, ArticleEditForm, ArticleReviewForm, ArticleApproveForm, RequestReviewForm
@@ -8,6 +8,22 @@ from project.forms import CreateAccountForm, LoginForm, ArticleEditForm, Article
 main = Blueprint("main", __name__)
 
 PAGE_SIZE = 12
+
+# Redirection
+def redirect_access_denied():
+    return render_template("access.html")
+
+def redirect(default_url_for: str = "main.index", request: Request = None, only_redirect_if_next: bool = False):
+    from flask import redirect as flask_redirect
+    
+    if request:
+        next = request.args.get("next")
+
+        if next:
+            return flask_redirect(next)
+
+    if not only_redirect_if_next:
+        return flask_redirect(url_for(default_url_for))
 
 # Landing page
 @main.route("/")
@@ -31,7 +47,7 @@ def login():
             session["can_manage_users"] = user.can_manage_users
             session["can_view_restricted"] = user.can_view_restricted
             session["can_request_review"] = user.can_request_review
-            return redirect(url_for("main.index"))
+            return redirect()
 
         flash("Invalid email address or password", "danger")
 
@@ -40,32 +56,37 @@ def login():
 @main.route("/create-account", methods=["GET", "POST"])
 def create_account():
     if session.get("user_id"):
-        return redirect(url_for("main.index"))
+        return redirect()
+
     form = CreateAccountForm()
+
     if form.validate_on_submit():
         name = form.name.data.strip()
         username = form.username.data.strip()
         email = form.email.data.strip().lower()
+
         if models.email_or_username_exists(email, username):
             flash("An account with that email or username already exists.", "danger")
         else:
             try:
                 models.create_user(name, username, email, form.password.data)
-                flash("Your account has been created. Please sign in.", "success")
-                return redirect(url_for("main.login"))
+                return redirect()
+
             except ValueError as error:
                 flash(str(error), "danger")
+
             except Exception:
                 models.mysql.connection.rollback()
                 flash("Could not create your account. Please try again.", "danger")
 
     return render_template("create-account.html", form=form)
 
+
 # Logout
 @main.route("/logout", methods=["GET", "POST"])
 def logout():
     session.clear()
-    return redirect(url_for("main.index"))
+    return redirect()
 
 
 # Article
@@ -77,12 +98,13 @@ def article_approve():
     article.actions = models.get_actions(article, models.UserSession())
 
     if models.Action.APPROVE not in article.actions:
-        return redirect(url_for("main.index"))
+        return redirect_access_denied()
 
     review = models.get_article_review(article.id)
+    article_request = models.get_article_review_request(article.id)
 
     if review is None:
-        return redirect(url_for("main.index"))
+        return redirect("main.index")
 
     form = ArticleApproveForm(obj=article) if request.method == "GET" else ArticleApproveForm()
     form.met.choices = [(m.id, m.value) for m in metadata]
@@ -93,7 +115,7 @@ def article_approve():
     if form.validate_on_submit():
         article.metadata = [m for m in metadata if m.id in form.met.data]
         models.approve_article(article, models.UserSession().id, form.approval_notes.data, form.outcome.data == "public")
-        return redirect(url_for("main.index"))
+        return redirect(request=request)
 
     # Tags as they would be after the reviewer's changes
     proposed_metadata = [m.id for m in article.metadata if m.id not in review.removed_metadata] + review.added_metadata
@@ -103,6 +125,7 @@ def article_approve():
         mode="approve",
         article=article,
         review=review,
+        article_request=article_request,
         metadata=metadata,
         selected_metadata=proposed_metadata,
         metadata_submit=False)
@@ -114,7 +137,7 @@ def article_view():
     article.actions = models.get_actions(article, models.UserSession())
 
     if models.Action.VIEW not in article.actions:
-        return redirect(url_for("main.index"))
+        return redirect_access_denied()
 
     form = ArticleEditForm(obj=article) if request.method == "GET" else ArticleEditForm()
     form.met.choices = [(m.id, m.value) for m in metadata]
@@ -137,14 +160,14 @@ def article_request_review():
     article.actions = models.get_actions(article, models.UserSession())
 
     if models.Action.REQUEST_REVIEW not in article.actions:
-        return redirect(url_for("main.index"))
+        return redirect_access_denied()
 
     form = RequestReviewForm()
 
     if form.validate_on_submit():
         user_session = models.UserSession()
         models.request_review(article.id, user_session.id, form.reason.data)
-        return redirect(url_for("main.index"))
+        return redirect(request=request)
 
     return render_template("request.html", form=form, article=article)
 
@@ -157,7 +180,7 @@ def article_edit():
     article.actions = models.get_actions(article, models.UserSession())
 
     if models.Action.EDIT not in article.actions:
-        return redirect(url_for("main.index"))
+        return redirect_access_denied()
 
     form = ArticleEditForm(obj=article) if request.method == "GET" else ArticleEditForm()
     form.met.choices = [(m.id, m.value) for m in metadata]
@@ -166,7 +189,7 @@ def article_edit():
         form.populate_obj(article)
         article.metadata = [m for m in metadata if m.id in form.met.data]
         models.update_article(article)
-        return redirect(url_for("main.index"))
+        return redirect(request=request)
 
     return render_template("article.html", 
         form=form,
@@ -178,25 +201,28 @@ def article_edit():
         
 @main.route("/article/review", methods=["GET", "POST"])
 def article_review():
+    id = int(request.args["id"])
     metadata = models.get_metadata()
 
-    article = models.get_article(int(request.args["id"]))
+    article = models.get_article(id)
+    article_request = models.get_article_review_request(id)
     article.actions = models.get_actions(article, models.UserSession())
 
     if models.Action.REVIEW not in article.actions:
-        return redirect(url_for("main.index"))
+        return redirect_access_denied()
 
     form = ArticleReviewForm(obj=article) if request.method == "GET" else ArticleReviewForm()
     form.met.choices = [(m.id, m.value) for m in metadata]
 
     if form.validate_on_submit():
         models.add_article_review(article, models.UserSession().id, form.review_notes.data, form.outcome.data == "public", form.met.data)
-        return redirect(url_for("main.index"))
+        return redirect(request=request)
 
     return render_template("article.html",
         form=form,
         mode="review",
         article=article,
+        article_request=article_request,
         metadata=metadata,
         selected_metadata=[m.id for m in article.metadata],
         metadata_submit=False)
@@ -204,6 +230,10 @@ def article_review():
 # Articles / Landing page
 @main.route("/articles")
 def articles():
+    rd = redirect(request=request, only_redirect_if_next=True)
+    if rd:
+        return rd
+
     # Get parameters from request
     collectionIds = _none_if_empty(request.args.getlist("col", int))
     metadataIds = _none_if_empty(request.args.getlist("met", int))
@@ -249,6 +279,7 @@ def articles():
                            selected_metadata=metadataIds or [],
                            selected_statuses=selected_statuses,
                            metadata_submit=True,
+                           article_next=request.full_path,
                            page=page,
                            total_pages=total_pages)
 

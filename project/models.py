@@ -59,19 +59,24 @@ def email_or_username_exists(email: str, username: str) -> bool:
         )
         return cur.fetchone() is not None
 
-def create_user(name: str, username: str, email: str, password: str, group_name: str = "Public") -> int:
+def create_user(name: str, username: str, email: str, password: str) -> int:
     password_hash = generate_password_hash(password)
+
     with mysql.connection.cursor() as cur:
-        cur.execute("SELECT id FROM user_group WHERE `name` = %s", (group_name,))
+        cur.execute("SELECT id FROM user_group WHERE `default` = 1")
         group = cur.fetchone()
+        
         if not group:
-            raise ValueError(f"User group '{group_name}' was not found.")
+            raise ValueError("No default user group was found.")
+    
         cur.execute(
-            """INSERT INTO `user` (user_group_id, `name`, email, username, password_hash)
-               VALUES (%s, %s, %s, %s, %s)""",
+            "INSERT INTO `user` (user_group_id, `name`, email, username, password_hash) "
+            "VALUES (%s, %s, %s, %s, %s)",
             (group["id"], name, email, username, password_hash),
         )
+
         user_id = cur.lastrowid
+
     mysql.connection.commit()
     return user_id
 
@@ -159,6 +164,23 @@ class ArticleReview:
         self.is_public = bool(row["is_public"])
         self.added_metadata = []
         self.removed_metadata = []
+
+@dataclass
+class ArticleReviewRequest:
+    id: int
+    article_id: int
+    reason: str
+    request_date: str
+    requested_by: int
+    requested_by_name: str
+
+    def __init__(self, row: dict):
+        self.id = row["id"]
+        self.article_id = row["article_id"]
+        self.reason = row["reason"]
+        self.request_date = row["request_date"]
+        self.requested_by_name = row["requested_by_name"]
+        self.requested_by = row["requested_by"]
 
 # Article page
 def _set_status(id: int, status: ArticleStatus):
@@ -291,6 +313,23 @@ def get_article(id: int):
         article.metadata = get_article_metadata(article.id)
 
         return article
+
+def get_article_review_request(id: int):
+   with mysql.connection.cursor() as cur:
+        cur.execute(
+            "SELECT article_review_request.*, user.name AS requested_by_name "
+            "FROM article_review_request JOIN user ON user.id = article_review_request.requested_by "
+            "WHERE article_review_request.article_id = %s",
+            (id,)
+        )
+
+        row = cur.fetchone()
+
+        if row is None:
+            return None
+
+        return ArticleReviewRequest(row)
+   
 
 # Home page (filtering)
 def _add_params(lst):

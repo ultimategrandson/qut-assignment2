@@ -37,7 +37,7 @@
             <h2 class="h4">Item Description</h2>
             <p>{{ article.description or "No description has been provided." }}</p>
             {% if article.public_notes %}
-            <h3 class="h5 mt-4">Public Notes</h3>
+            <h3 class="h5 mt-4">Notes</h3>
             <p>{{ article.public_notes }}</p>
             {% endif %}
         </div>
@@ -52,14 +52,13 @@
                     <tr><th scope="row">Collection</th><td>{{ article.collection_name }}</td></tr>
                     <tr><th scope="row">Article Date</th><td>{{ article.article_date or "Not recorded" }}</td></tr>
                     <tr><th scope="row">Date Added</th><td>{{ article.added_date }}</td></tr>
-                    <tr><th scope="row">Access Status</th><td>{{ article.status.label }}</td></tr>
                 </tbody>
             </table>
         </div>
     </section>
 
     <section class="card mb-4">
-        <div class="card-header"><h2 class="h5 mb-0">Descriptive Metadata</h2></div>
+        <div class="card-header"><h2 class="h5 mb-0">Tags</h2></div>
         <div class="card-body">
             {% for type_name, items in article.metadata|groupby("type_name") %}
             <p class="mb-2"><strong>{{ type_name }}:</strong> {{ items|map(attribute="value")|join("; ") }}</p>
@@ -74,7 +73,7 @@
         <p class="mb-0">Collection items may contain culturally sensitive information. Access must follow relevant community protocols and cultural requirements. Please respect the cultural context and access conditions associated with this item.</p>
     </section>
 
-    <a href="{{ url_for('main.articles') }}" class="btn btn-outline-dark">Back to Collection</a>
+    <a href="{{ url_for('main.articles', next=request.args['next']) }}" class="btn btn-outline-dark">Back to Collection</a>
 
     {% else %}
 
@@ -102,9 +101,9 @@
                     <p class="mb-1"><strong>Collection:</strong> {{ article.collection_name }}</p>
                     <p class="mb-1"><strong>Article date:</strong> {{ article.article_date or "Not recorded" }}</p>
                     <p class="mb-1"><strong>Public notes:</strong> {{ article.public_notes or "None" }}</p>
-                    <h4 class="h6 mt-3">Private Notes</h4>
+                    <h4 class="h6 mt-3"><strong>Private Notes</strong></h4>
                     <div class="private-information p-3 mb-3">{{ article.private_notes or "None" }}</div>
-                    <h4 class="h6">Current Tags</h4>
+                    <h4 class="h6"><strong>Current Tags</strong></h4>
                     {% for type_name, items in article.metadata|groupby("type_name") %}
                     <p class="small mb-1"><strong>{{ type_name }}:</strong> {{ items|map(attribute="value")|join("; ") }}</p>
                     {% else %}
@@ -113,6 +112,15 @@
                 </div>
             </div>
         </div>
+    </section>
+    {% endif %}
+
+    {% if mode in ["approve", "request"]  %}
+    <section class="cultural-notice p-4 mb-4">
+        <h2 class="h5">Review Request Information</h2>
+        <p class="mb-1"><strong>Reviewer:</strong> {{ article_request.requested_by_name }}</p>
+        <p class="mb-1"><strong>Date:</strong> {{ article_request.request_date }}</p>
+        <p class="mb-0"><strong>Request reason:</strong> {{ article_request.request_reason or "None" }}</p>
     </section>
     {% endif %}
 
@@ -126,7 +134,7 @@
     </section>
     {% endif %}
 
-    <form method="post" action="{{ url_for('main.article_' ~ mode, id=article.id) }}" class="card p-4">
+    <form method="post" action="{{ url_for('main.article_' ~ mode, id=article.id, next=request.args['next']) }}" class="card p-4">
         {{ form.hidden_tag() }}
 
         {% if mode == "edit" %}
@@ -186,7 +194,7 @@
 
         <div class="d-flex flex-wrap gap-2 mt-2">
             <input class="btn btn-dark" type="submit" name="submit" value="{{ {'edit': 'Save', 'review': 'Submit Review', 'approve': 'Approve'}[mode] }}" />
-            <a class="btn btn-outline-dark" href="{{ url_for('main.articles') }}">Cancel</a>
+            <a class="btn btn-outline-dark" href="{{ url_for('main.articles', next=request.args['next']) }}">Cancel</a>
         </div>
     </form>
     {% endif %}

@@ -1,5 +1,5 @@
 {% for a in article.actions if a.value != mode %}
-    <a href="{{ url_for('main.article_' ~ a.value, id=article.id) }}"
+    <a href="{{ url_for('main.article_' ~ a.value, id=article.id, next=article_next) }}"
         class="btn {% if a.value == 'view' %}btn-dark{% elif a.value == 'delete' %}btn-outline-danger{% else %}btn-outline-dark{% endif %}">
         {{ a.label }}
     </a>
