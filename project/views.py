@@ -73,6 +73,7 @@ def login():
             session["can_view_restricted"] = user.can_view_restricted
             session["can_request_review"] = user.can_request_review
             session["can_delete_articles"] = user.can_delete_articles
+            session["can_approve_articles"] = user.can_approve_articles
             return redirect()
 
         flash("Invalid email address or password", "danger")

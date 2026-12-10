@@ -19,12 +19,13 @@ class User:
     can_view_restricted: bool # If true, User is allowed to see restricted articles
     can_request_review: bool # If true, User is able to request review on private articles
     can_delete_articles: bool # If true, User is able to delete articles
+    can_approve_articles: bool # If true, User can approve articles
 
 def get_user_by_email(email: str):
     with mysql.connection.cursor() as cur:
         cur.execute(
             "SELECT user.id, user.name, user.email, user.username, user.password_hash, can_review_articles, "
-            "can_manage_articles, can_manage_users, can_view_restricted, can_request_review, can_delete_articles, "
+            "can_manage_articles, can_manage_users, can_view_restricted, can_request_review, can_delete_articles, can_approve_articles, "
             "user_group.name AS group_name FROM user JOIN user_group ON user_group.id = user.user_group_id WHERE email = %s",
             (email,),
         )
@@ -43,7 +44,8 @@ def get_user_by_email(email: str):
             can_manage_users=user["can_manage_users"],
             can_view_restricted=user["can_view_restricted"],
             can_request_review=user["can_request_review"],
-            can_delete_articles=user["can_delete_articles"])
+            can_delete_articles=user["can_delete_articles"],
+            can_approve_articles=user["can_approve_articles"])
 
 def check_login(email: str, password: str):
     password_hash, user = get_user_by_email(email)
@@ -466,6 +468,7 @@ class UserSession:
     can_view_restricted: bool
     can_request_review: bool
     can_delete_articles: bool
+    can_approve_articles: bool
 
     def __init__(self):
         self.id = session.get("user_id")
@@ -476,6 +479,7 @@ class UserSession:
         self.can_view_restricted = bool(session.get("can_view_restricted"))
         self.can_request_review = bool(session.get("can_request_review"))
         self.can_delete_articles = bool(session.get("can_delete_articles"))
+        self.can_approve_articles = bool(session.get("can_approve_articles"))
 
     @property
     def active(self):
@@ -540,6 +544,8 @@ def get_actions(article: Article, session: UserSession) -> list[Action]:
     if article.status == ArticleStatus.PENDING_APPROVAL:
         if session.can_manage_articles:
             allowed.add(Action.VIEW)
+
+        if session.can_approve_articles:
             allowed.add(Action.APPROVE)
 
     if article.status == ArticleStatus.RESTRICTED:

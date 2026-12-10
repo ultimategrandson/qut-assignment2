@@ -14,12 +14,12 @@
 This database script creates a 'library' user that the site uses. This user only has SELECT, INSERT, UPDATE, DELETE privileges.
 
 ## Users
-|Email                 |Role          |Review Articles|Manage Articles|Manage Users|View Restricted|Request Review|Delete|
-|----------------------|--------------|---------------|---------------|------------|---------------|--------------|------|
-|admin@example.com     |Library Admin | Yes           | Yes           | Yes        | Yes           | Yes          | Yes  |
-|reviewer@example.com  |Reviewer      | Yes           | No            | No         | No            | Yes          | No   |
-|digitizer@example.com |Digitizer     | No            | Yes           | No         | No            | No           | No   |
-|public1@example.com   |Public        | No            | No            | No         | No            | Yes          | No   |
+|Email                 |Role          |Review Articles|Manage Articles|Manage Users|View Restricted|Request Review|Delete|Approve|
+|----------------------|--------------|---------------|---------------|------------|---------------|--------------|------|-------|
+|admin@example.com     |Library Admin | Yes           | Yes           | Yes        | Yes           | Yes          | Yes  | Yes   |
+|reviewer@example.com  |Reviewer      | Yes           | No            | No         | Yes           | Yes          | No   | No    |
+|digitizer@example.com |Library Staff | No            | Yes           | No         | No            | No           | No   | No    |
+|public1@example.com   |Public        | No            | No            | No         | No            | Yes          | No   | No    |
 
 ** All test users have the same password: "password" **
 
