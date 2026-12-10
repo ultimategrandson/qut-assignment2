@@ -115,12 +115,12 @@
     </section>
     {% endif %}
 
-    {% if mode in ["approve", "request"]  %}
+    {% if mode in ["approve", "review"]  %}
     <section class="cultural-notice p-4 mb-4">
         <h2 class="h5">Review Request Information</h2>
-        <p class="mb-1"><strong>Reviewer:</strong> {{ article_request.requested_by_name }}</p>
+        <p class="mb-1"><strong>Requested By:</strong> {{ article_request.requested_by_name }}</p>
         <p class="mb-1"><strong>Date:</strong> {{ article_request.request_date }}</p>
-        <p class="mb-0"><strong>Request reason:</strong> {{ article_request.request_reason or "None" }}</p>
+        <p class="mb-0"><strong>Request reason:</strong> {{ article_request.reason or "None" }}</p>
     </section>
     {% endif %}
 
