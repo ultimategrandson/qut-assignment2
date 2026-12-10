@@ -1,17 +1,18 @@
 from flask import Flask, render_template
 from flask_mysqldb import MySQL
+from werkzeug.exceptions import HTTPException
 
 mysql = MySQL();
 
-def create_app():
+def create_app(host: str, user: str, password: str, database: str, secret_key: str):
     app = Flask(__name__)
-    app.debug = True # set to false on release
+    app.debug = False # set to false on release
     
-    app.config["SECRET_KEY"] = "SecretKey123"
-    app.config["MYSQL_HOST"] = "localhost"
-    app.config["MYSQL_USER"] = "root"
-    app.config["MYSQL_PASSWORD"] = "root"
-    app.config["MYSQL_DB"] = "library"
+    app.config["SECRET_KEY"] = secret_key
+    app.config["MYSQL_HOST"] = host
+    app.config["MYSQL_USER"] = user
+    app.config["MYSQL_PASSWORD"] = password
+    app.config["MYSQL_DB"] = database
     app.config["MYSQL_CURSORCLASS"] = "DictCursor"
 
     mysql.init_app(app)
@@ -19,23 +20,13 @@ def create_app():
     from . import views
     app.register_blueprint(views.main)
 
-    @app.errorhandler(404)
-    def not_found_error(error):
+    @app.errorhandler(HTTPException)
+    def all_exceptions(error: HTTPException):
         return render_template(
             "error.html",
-            code=404,
-            heading="Page Not Found",
-            message="The page or collection item you requested could not be found."
-        ), 404
-
-    @app.errorhandler(500)
-    def internal_error(error):
-        return render_template(
-            "error.html",
-            code=500,
-            heading="Internal Server Error",
-            message="Something went wrong on our end while processing your request."
-        ), 500
+            code=error.code,
+            heading=error.name,
+            message=error.description
+        ), error.code
 
     return app
-

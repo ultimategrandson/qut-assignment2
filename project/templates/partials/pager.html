@@ -1,4 +1,4 @@
-{% set filters = {"col": request.args.getlist("col"), "met": request.args.getlist("met"), "status": request.args.getlist("status")} %}
+{% set filters = {"col": request.args.getlist("col"), "met": request.args.getlist("met"), "status": request.args.getlist("status"), "search": request.args.get("search")} %}
 <nav class="mt-5" aria-label="Collection pages">
     <ul class="pagination justify-content-center">
         <li class="page-item {% if page <= 1 %}disabled{% endif %}">

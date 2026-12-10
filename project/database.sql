@@ -1,4 +1,9 @@
 CREATE DATABASE IF NOT EXISTS `library`;
+
+# Create user for site (change here to set a different password, update run.py if you do to reflect)
+CREATE USER IF NOT EXISTS 'library'@'localhost' IDENTIFIED BY 'library';
+GRANT SELECT, INSERT, UPDATE, DELETE ON `library`.* TO 'library'@'localhost';
+
 USE `library`;
 
 DROP TABLE IF EXISTS article_review_request;

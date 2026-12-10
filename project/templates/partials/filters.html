@@ -2,6 +2,12 @@
     <input type="hidden" name="page" value="1" />
     <div class="row g-3 align-items-end">
 
+        <!-- Search Text -->
+        <div class="col-12 col-md">
+            <span class="form-label d-block">Search</span>
+            <input type="text" class="form-control" id="search" name="search" maxlength="200" value="{{ search or '' }}" />
+        </div>
+
         <!-- Collections -->
         <div class="col-12 col-md">
             <span class="form-label d-block">Collections</span>

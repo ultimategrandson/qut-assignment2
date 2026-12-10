@@ -1,6 +1,9 @@
 import math
+import re
 
-from flask import Blueprint, Request, request, render_template, url_for, flash, session
+from flask import Blueprint, Request, request, render_template, url_for, flash, session, abort
+from markupsafe import Markup, escape
+from urllib.parse import urlparse
 
 from project import models
 from project.forms import CreateAccountForm, LoginForm, ArticleEditForm, ArticleReviewForm, ArticleApproveForm, RequestReviewForm
@@ -9,10 +12,6 @@ main = Blueprint("main", __name__)
 
 PAGE_SIZE = 12
 
-# Redirection
-def redirect_access_denied():
-    return render_template("access.html")
-
 def redirect(default_url_for: str = "main.index", request: Request = None, only_redirect_if_next: bool = False):
     from flask import redirect as flask_redirect
     
@@ -20,10 +19,36 @@ def redirect(default_url_for: str = "main.index", request: Request = None, only_
         next = request.args.get("next")
 
         if next:
+            if not next.startswith("/") or "\\" in next:
+                abort(400)
+
+            result = urlparse(next)
+
+            if result.scheme or result.netloc: # Only allow relative urls.
+                abort(400)
+
             return flask_redirect(next)
 
     if not only_redirect_if_next:
         return flask_redirect(url_for(default_url_for))
+
+def get_article_from_request(action: models.Action):
+    id = request.args.get("id", type=int)
+
+    if not id:
+        abort(404)
+
+    article = models.get_article(id)
+
+    if not article:
+        abort(404)
+
+    article.actions = models.get_actions(article, models.UserSession())
+
+    if action not in article.actions:
+        abort(403)
+
+    return article
 
 # Landing page
 @main.route("/")
@@ -92,19 +117,14 @@ def logout():
 # Article
 @main.route("/article/approve", methods=["GET", "POST"])
 def article_approve():
+    article = get_article_from_request(models.Action.APPROVE)
     metadata = models.get_metadata()
-
-    article = models.get_article(int(request.args["id"]))
-    article.actions = models.get_actions(article, models.UserSession())
-
-    if models.Action.APPROVE not in article.actions:
-        return redirect_access_denied()
 
     review = models.get_article_review(article.id)
     article_request = models.get_article_review_request(article.id)
 
-    if review is None:
-        return redirect("main.index")
+    if review is None or article_request is None:
+        abort(500)
 
     form = ArticleApproveForm(obj=article) if request.method == "GET" else ArticleApproveForm()
     form.met.choices = [(m.id, m.value) for m in metadata]
@@ -133,11 +153,7 @@ def article_approve():
 @main.route("/article/view", methods=["GET"])
 def article_view():
     metadata = models.get_metadata()
-    article = models.get_article(int(request.args["id"]))
-    article.actions = models.get_actions(article, models.UserSession())
-
-    if models.Action.VIEW not in article.actions:
-        return redirect_access_denied()
+    article = get_article_from_request(models.Action.VIEW)
 
     form = ArticleEditForm(obj=article) if request.method == "GET" else ArticleEditForm()
     form.met.choices = [(m.id, m.value) for m in metadata]
@@ -156,12 +172,7 @@ def article_delete():
 
 @main.route("/article/request", methods=["GET", "POST"])
 def article_request_review():
-    article = models.get_article(int(request.args["id"]))
-    article.actions = models.get_actions(article, models.UserSession())
-
-    if models.Action.REQUEST_REVIEW not in article.actions:
-        return redirect_access_denied()
-
+    article = get_article_from_request(models.Action.REQUEST_REVIEW)
     form = RequestReviewForm()
 
     if form.validate_on_submit():
@@ -175,12 +186,7 @@ def article_request_review():
 @main.route("/article/edit", methods=["GET", "POST"])
 def article_edit():
     metadata = models.get_metadata()
-
-    article = models.get_article(int(request.args["id"]))
-    article.actions = models.get_actions(article, models.UserSession())
-
-    if models.Action.EDIT not in article.actions:
-        return redirect_access_denied()
+    article = get_article_from_request(models.Action.EDIT)
 
     form = ArticleEditForm(obj=article) if request.method == "GET" else ArticleEditForm()
     form.met.choices = [(m.id, m.value) for m in metadata]
@@ -201,15 +207,12 @@ def article_edit():
         
 @main.route("/article/review", methods=["GET", "POST"])
 def article_review():
-    id = int(request.args["id"])
+    article = get_article_from_request(models.Action.REVIEW)  
     metadata = models.get_metadata()
+    article_request = models.get_article_review_request(article.id)
 
-    article = models.get_article(id)
-    article_request = models.get_article_review_request(id)
-    article.actions = models.get_actions(article, models.UserSession())
-
-    if models.Action.REVIEW not in article.actions:
-        return redirect_access_denied()
+    if not article_request:
+        abort(500)
 
     form = ArticleReviewForm(obj=article) if request.method == "GET" else ArticleReviewForm()
     form.met.choices = [(m.id, m.value) for m in metadata]
@@ -230,11 +233,13 @@ def article_review():
 # Articles / Landing page
 @main.route("/articles")
 def articles():
+    # If the url has a next parameter, it will redirect to this
     rd = redirect(request=request, only_redirect_if_next=True)
     if rd:
         return rd
 
     # Get parameters from request
+    search = request.args.get("search", "").replace("%", "").strip()
     collectionIds = _none_if_empty(request.args.getlist("col", int))
     metadataIds = _none_if_empty(request.args.getlist("met", int))
     statuses = _none_if_empty(request.args.getlist("status", models.ArticleStatus))
@@ -257,13 +262,16 @@ def articles():
 
         statuses = [s for s in default_allowed if s in statuses] or default_allowed
 
+    # Prep search text
+    search_filter = "%" + search + "%" if search else None
+
     # Clamp page variables
-    total = models.get_article_count(collectionIds, statuses, metadataIds)
+    total = models.get_article_count(search_filter, collectionIds, statuses, metadataIds)
     total_pages = max(1, math.ceil(total / PAGE_SIZE))
     page = min(max(page, 1), total_pages)
 
     # Get articles by filters and paging
-    articles = models.get_all_articles(collectionIds, statuses, metadataIds, (page - 1) * PAGE_SIZE, PAGE_SIZE)
+    articles = models.get_all_articles(search_filter, collectionIds, statuses, metadataIds, (page - 1) * PAGE_SIZE, PAGE_SIZE)
 
     # Create article actions
     for article in articles:
@@ -280,6 +288,7 @@ def articles():
                            selected_statuses=selected_statuses,
                            metadata_submit=True,
                            article_next=request.full_path,
+                           search=search,
                            page=page,
                            total_pages=total_pages)
 
@@ -288,3 +297,20 @@ def _none_if_empty(list):
         return None
 
     return list
+
+@main.app_template_filter("mark")
+def mark(text, search):
+    text = text or ""
+
+    if not search:
+        return escape(text)
+
+    # Using regex to split because "replace" is case sensitive
+    parts = re.split(f"({re.escape(search)})", text, flags=re.IGNORECASE)
+
+    result = Markup("")
+
+    for i, p in enumerate(parts):
+        result += Markup("<span class='mark p-0'>{}</span>").format(p) if i % 2 else escape(p) # Modulus 2 because odd numbers are the matches, modulus returns a remainder of the division, so if its not 0 then its True.
+
+    return result

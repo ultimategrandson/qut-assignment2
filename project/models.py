@@ -335,7 +335,8 @@ def get_article_review_request(id: int):
 def _add_params(lst):
     return ", ".join(["%s"] * len(lst))
 
-def _build_filter(collectionIds: list[int] | None,
+def _build_filter(search: str | None,
+                  collectionIds: list[int] | None,
                   statuses: list[ArticleStatus] | None,
                   metadataIds: list[int] | None):
     query = ""
@@ -356,18 +357,23 @@ def _build_filter(collectionIds: list[int] | None,
         
         params += metadataIds
 
+    if search is not None and len(search) > 0:
+        query += f"(article.title LIKE %s OR article.description LIKE %s OR article.public_notes LIKE %s) AND "
+        params += [search, search, search]
+
     if len(query) == 0:
         return "", []
 
     return f" WHERE {query[:-5]}", params
 
-def _get_articles(collectionIds: list[int] | None,
+def get_all_articles(search: str | None,
+                 collectionIds: list[int] | None,
                  statuses: list[ArticleStatus] | None,
                  metadataIds: list[int] | None,
                  offset: int = 0,
                  count: int = 100):
 
-    where, params = _build_filter(collectionIds, statuses, metadataIds)
+    where, params = _build_filter(search, collectionIds, statuses, metadataIds)
 
     selectArticles = ("SELECT article.*, collection.name AS collection_name "
     "FROM article JOIN collection ON collection.id = article.collection_id")
@@ -387,20 +393,11 @@ def _get_articles(collectionIds: list[int] | None,
 
         return page
 
-def get_public_articles(collectionIds: list[int] | None, metadataIds: list[int] | None, 
-                        offset = 0, count = 100):
-    return _get_articles(collectionIds, (ArticleStatus.PUBLIC,), metadataIds, offset, count)
-
-def get_all_articles(collectionIds: list[int] | None,
-                     statuses: list[ArticleStatus] | None,
-                     metadataIds: list[int] | None,
-                     offset = 0, count = 100):
-    return _get_articles(collectionIds, statuses, metadataIds, offset, count)
-
-def get_article_count(collectionIds: list[int] | None,
-                   statuses: list[ArticleStatus] | None,
-                   metadataIds: list[int] | None) -> int:
-    where, params = _build_filter(collectionIds, statuses, metadataIds)
+def get_article_count(search: str | None, 
+                      collectionIds: list[int] | None,
+                      statuses: list[ArticleStatus] | None,
+                      metadataIds: list[int] | None) -> int:
+    where, params = _build_filter(search, collectionIds, statuses, metadataIds)
 
     with mysql.connection.cursor() as cur:
         cur.execute(f"SELECT COUNT(*) AS total FROM article{where}", params)
@@ -474,7 +471,7 @@ class UserSession:
 class Action(Enum):
     VIEW = "view" # The article can be viewed by the user
     EDIT = "edit" # This article can be edited by the user
-    DELETE = "delete" # The article can be deleted by the user
+    #DELETE = "delete" # The article can be deleted by the user
     REQUEST_REVIEW = "request_review" # The user can request for a review
     REVIEW = "review" # The article can be reviewed by the user
     APPROVE = "approve" # The article can be approved by the user
@@ -499,14 +496,14 @@ def get_actions(article: Article, session: UserSession) -> list[Action]:
 
         if session.can_manage_articles:
             allowed.add(Action.EDIT)
-            allowed.add(Action.DELETE)
+            #allowed.add(Action.DELETE)
 
     if article.status == ArticleStatus.PRIVATE:
         if session.can_manage_articles:
             allowed.add(Action.EDIT)
             allowed.add(Action.VIEW)
             allowed.add(Action.REQUEST_REVIEW)
-            allowed.add(Action.DELETE)
+            #allowed.add(Action.DELETE)
 
         if session.can_request_review:
             allowed.add(Action.REQUEST_REVIEW)
@@ -515,7 +512,7 @@ def get_actions(article: Article, session: UserSession) -> list[Action]:
         if session.can_manage_articles:
             allowed.add(Action.EDIT)
             allowed.add(Action.VIEW)
-            allowed.add(Action.DELETE)
+            #allowed.add(Action.DELETE)
 
         if session.can_review_articles:
             allowed.add(Action.VIEW)
@@ -534,6 +531,6 @@ def get_actions(article: Article, session: UserSession) -> list[Action]:
             allowed.add(Action.EDIT)
             allowed.add(Action.VIEW)
             allowed.add(Action.REQUEST_REVIEW) # Maybe to do a re-review?
-            allowed.add(Action.DELETE)
+            #allowed.add(Action.DELETE)
 
     return [a for a in Action if a in allowed] # Return an ordered list
