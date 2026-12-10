@@ -19,10 +19,9 @@
             </button>
             <div class="collapse navbar-collapse" id="mainNav">
                 <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
-                    <li class="nav-item"><a class="nav-link" href="{{ url_for('main.articles') }}">Collections</a></li>
                     {% if session.get("user_id") %}
                     {% if session.get("can_manage_articles") %}
-                    <li class="nav-item"><a class="nav-link" href="#">Admin</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('main.article_new', next=article_next) }}">New Article</a></li>
                     {% endif %}
                     <li class="nav-item"><span class="nav-link">Signed in: {{ session.get("user_name") }}</span></li>
                     <li class="nav-item"><a class="nav-link" href="{{ url_for('main.logout') }}">Sign Out</a></li>

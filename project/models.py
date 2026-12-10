@@ -86,10 +86,15 @@ def create_user(name: str, username: str, email: str, password: str) -> int:
 
 
 # Collections
-def get_collections():
+def get_collections() -> list[tuple[int, str]]:
     with mysql.connection.cursor() as cur:
         cur.execute("SELECT id, name FROM collection")
-        return cur.fetchall()
+        
+        items: list[tuple[int, str]] = []
+        for c in cur.fetchall():
+            items.append((c["id"], c["name"]))
+
+        return items
 
 
 # Articles
@@ -133,18 +138,32 @@ class Article:
     status: ArticleStatus
     metadata: list[MetadataItem]
 
-    def __init__(self, row: dict):
-        self.id = row["id"]
-        self.collection_id = row["collection_id"]
-        self.collection_name = row["collection_name"]
-        self.added_date = row["added_date"]
-        self.article_date = row["article_date"]
-        self.title = row["title"]
-        self.description = row["description"]
-        self.public_notes = row["public_notes"]
-        self.private_notes = row["private_notes"]
-        self.file_url = row["file_attachment"]
-        self.status = ArticleStatus(row["status"])
+    def __init__(self, row: dict | None = None):
+        if row is None:
+            self.id = None
+            self.collection_id = None
+            self.collection_name = None
+            self.added_date = None
+            self.article_date = None
+            self.title = ""
+            self.description = ""
+            self.public_notes = ""
+            self.private_notes = ""
+            self.file_url = ""
+            self.status = ArticleStatus.PRIVATE
+            self.metadata = []
+        else:
+            self.id = row["id"]
+            self.collection_id = row["collection_id"]
+            self.collection_name = row["collection_name"]
+            self.added_date = row["added_date"]
+            self.article_date = row["article_date"]
+            self.title = row["title"]
+            self.description = row["description"]
+            self.public_notes = row["public_notes"]
+            self.private_notes = row["private_notes"]
+            self.file_url = row["file_attachment"]
+            self.status = ArticleStatus(row["status"])
 
 @dataclass
 class ArticleReview:
@@ -215,6 +234,31 @@ def update_article(article: Article):
             )
 
     mysql.connection.commit()
+
+def add_article(article: Article):
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            "INSERT INTO article (collection_id, article_date, title, "
+            "`description`, public_notes, private_notes, file_attachment, status) VALUES "
+            "(%s, %s, %s, %s, %s, %s, %s, %s)",
+            (article.collection_id, article.article_date, article.title,
+             article.description, article.public_notes, article.private_notes,
+             article.file_url, article.status.value)
+        )
+
+        cur.execute("SELECT LAST_INSERT_ID() as id")
+        new_id = cur.fetchone()["id"]
+        article.id = new_id
+
+        if article.metadata:
+            cur.executemany(
+                "INSERT INTO article_metadata (article_id, metadata_id) VALUES (%s, %s)",
+                [(article.id, item.id) for item in article.metadata]
+            )
+
+    mysql.connection.commit()
+
+    return article
 
 def delete_article(article: Article):
     with mysql.connection.cursor() as cur:

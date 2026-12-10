@@ -15,7 +15,7 @@ class RequestReviewForm(FlaskForm):
 
 class ArticleEditForm(FlaskForm):
     title = StringField("Title", validators=[DataRequired()])
-    #collection = SelectField("Collection", validators=[DataRequired()])
+    collection_id = SelectField("Collection", validators=[DataRequired()], coerce=int)
     description = StringField("Description", validators=[])
     public_notes = StringField("Public Notes", validators=[])
     private_notes = StringField("Private Notes", validators=[])

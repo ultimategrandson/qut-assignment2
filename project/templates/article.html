@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% set heading = {"view": article.title, "edit": "Edit Collection Item", "review": "Community Review", "approve": "Final Item Approval"}[mode] %}
+{% set heading = {"view": article.title, "new": "New Collection Item", "edit": "Edit Collection Item", "review": "Community Review", "approve": "Final Item Approval"}[mode] %}
 
 {% block title %}{{ heading }}{% endblock %}
 
@@ -81,12 +81,13 @@
     <h1 class="h2 mb-2">{{ heading }}</h1>
     <p class="text-muted mb-4">
         {% if mode == "edit" %}Update the item information and tags.
+        {% elif mode == "new" %}Create a new item.
         {% else %}Review the item information, metadata and cultural access requirements before recording your decision.{% endif %}
     </p>
 
     {% include "partials/errors.html" %}
 
-    {% if mode != "edit" %}
+    {% if mode not in ["edit", "new"] %}
     <section class="card mb-4">
         <div class="card-header"><h2 class="h5 mb-0">Item Summary</h2></div>
         <div class="card-body">
@@ -137,7 +138,7 @@
     <form method="post" action="{{ url_for('main.article_' ~ mode, id=article.id, next=request.args['next']) }}" class="card p-4">
         {{ form.hidden_tag() }}
 
-        {% if mode == "edit" %}
+        {% if mode in ["edit", "new"] %}
         <div class="row g-3 mb-4">
             <div class="col-md-4">{% include "partials/image.html" %}</div>
             <div class="col-md-8">
@@ -145,6 +146,14 @@
                     <label for="article-title" class="form-label">Title *</label>
                     <input type="text" class="form-control" id="article-title" name="title" maxlength="200" required
                         value="{{ form.title.data or '' }}" />
+                </div>
+                <div class="mb-3">
+                    <label for="article-collection" class="form-label">Collection *</label>
+                    <select class="form-select" id="article-collection" name="collection_id" required>
+                        {% for cid, cname in collections %}
+                        <option value="{{ cid }}" {% if cid == form.collection_id.data %}selected{% endif %}>{{ cname }}</option>
+                        {% endfor %}
+                    </select>
                 </div>
                 <div class="mb-3">
                     <label for="article-dated" class="form-label">Article Date *</label>
@@ -175,7 +184,7 @@
         <p class="text-muted">Select the tags that should be associated with this item.</p>
         {% include "partials/metadata.html" %}
 
-        {% if mode != "edit" %}
+        {% if mode not in ["edit", "new"] %}
         {% set notes = "review_notes" if mode == "review" else "approval_notes" %}
         <hr>
         <h2 class="h4">{% if mode == "review" %}Assessment{% else %}Final Access Decision{% endif %}</h2>
@@ -193,7 +202,7 @@
         {% endif %}
 
         <div class="d-flex flex-wrap gap-2 mt-2">
-            <input class="btn btn-dark" type="submit" name="submit" value="{{ {'edit': 'Save', 'review': 'Submit Review', 'approve': 'Approve'}[mode] }}" />
+            <input class="btn btn-dark" type="submit" name="submit" value="{{ {'new': 'Create', 'edit': 'Save', 'review': 'Submit Review', 'approve': 'Approve'}[mode] }}" />
             <a class="btn btn-outline-dark" href="{{ url_for('main.articles', next=request.args['next']) }}">Cancel</a>
         </div>
     </form>

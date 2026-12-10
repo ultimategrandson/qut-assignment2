@@ -2,6 +2,7 @@ import math
 import re
 
 from flask import Blueprint, Request, request, render_template, url_for, flash, session, abort
+from flask import redirect as flask_redirect
 from markupsafe import Markup, escape
 from urllib.parse import urlparse
 
@@ -13,8 +14,6 @@ main = Blueprint("main", __name__)
 PAGE_SIZE = 12
 
 def redirect(default_url_for: str = "main.index", request: Request = None, only_redirect_if_next: bool = False):
-    from flask import redirect as flask_redirect
-    
     if request:
         next = request.args.get("next")
 
@@ -198,10 +197,12 @@ def article_request_review():
 @main.route("/article/edit", methods=["GET", "POST"])
 def article_edit():
     metadata = models.get_metadata()
+    collections = models.get_collections()
     article = get_article_from_request(models.Action.EDIT)
 
     form = ArticleEditForm(obj=article) if request.method == "GET" else ArticleEditForm()
     form.met.choices = [(m.id, m.value) for m in metadata]
+    form.collection_id.choices = collections
 
     if form.validate_on_submit():
         form.populate_obj(article)
@@ -214,9 +215,38 @@ def article_edit():
         mode="edit",
         article=article,
         metadata=metadata,
+        collections=collections,
         selected_metadata=[m.id for m in article.metadata],
         metadata_submit=False)
-        
+
+@main.route("/article/new", methods=["GET", "POST"])
+def article_new():
+    if not models.UserSession().can_manage_articles:
+        abort(403)
+
+    metadata = models.get_metadata()
+    collections = models.get_collections()
+    article = models.Article()
+    form = ArticleEditForm(obj=article)
+    form.met.choices = [(m.id, m.value) for m in metadata]
+    form.collection_id.choices = collections = [(0, "Select a collection")] + collections
+
+    if form.validate_on_submit():
+        form.populate_obj(article)
+        article.metadata = [m for m in metadata if m.id in form.met.data]
+        models.add_article(article)
+        flash(f"'{article.title}' was created successfully", "success")
+        return flask_redirect(url_for("main.article_view", id=article.id, next=request.args.get("next")))
+
+    return render_template("article.html", 
+        form=form,
+        mode="new",
+        article=article,
+        metadata=metadata,
+        collections=collections,
+        selected_metadata=form.met.data or [],
+        metadata_submit=False)
+
 @main.route("/article/review", methods=["GET", "POST"])
 def article_review():
     article = get_article_from_request(models.Action.REVIEW)  

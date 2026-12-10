@@ -15,10 +15,10 @@
                 <button class="btn btn-outline-secondary dropdown-toggle w-100" type="button" data-bs-toggle="dropdown"
                     data-bs-auto-close="outside" aria-expanded="false">Select collections</button>
                 <div class="dropdown-menu p-3 filter-dropdown">
-                    {% for c in collections %}
+                    {% for cid, cname in collections %}
                     <label class="form-check mb-2">
-                        <input class="form-check-input" type="checkbox" name="col" value="{{ c.id }}" {% if c.id in selected_collections %}checked{% endif %}>
-                        <span class="form-check-label">{{ c.name }}</span>
+                        <input class="form-check-input" type="checkbox" name="col" value="{{ cid }}" {% if cid in selected_collections %}checked{% endif %}>
+                        <span class="form-check-label">{{ cname }}</span>
                     </label>
                     {% else %}
                     <span class="small text-muted">No collections available.</span>
