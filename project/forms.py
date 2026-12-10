@@ -7,6 +7,9 @@ class LoginForm(FlaskForm):
     password = PasswordField("Password", validators=[DataRequired()])
     submit = SubmitField("Login")
 
+class DeleteForm(FlaskForm):
+    submit = SubmitField("Delete")
+
 class RequestReviewForm(FlaskForm):
     reason = StringField("Reason", validators=[DataRequired()])
 

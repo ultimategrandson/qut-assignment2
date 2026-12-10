@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Delete - {{ article.title }}{% endblock %}
+{% block content %}
+<main class="container py-5 text-center">
+    <form method="post" action="{{ url_for('main.article_delete', id=article.id, next=request.args['next']) }}">
+        {{ form.hidden_tag() }}
+        <div class="card p-5 mx-auto" style="max-width: 640px;">
+            <p class="text-uppercase text-muted mb-2">Delete Article</p>
+            <h1 class="h2">{{ article.title }}</h1>
+            <p>Are you sure you want to delete this article?</p>
+            <div>
+                <button class="btn btn-danger" type="submit">Delete</button>
+                <a class="btn btn-dark" href="{{ url_for('main.index', next=request.args['next']) }}">Cancel</a>
+            </div>
+        </div>
+    </form>
+</main>
+{% endblock %}

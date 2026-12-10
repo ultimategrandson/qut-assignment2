@@ -41,6 +41,7 @@ CREATE TABLE user_group (
     can_manage_users    BOOLEAN NOT NULL DEFAULT 0,
     can_view_restricted BOOLEAN NOT NULL DEFAULT 0,
     can_request_review  BOOLEAN NOT NULL DEFAULT 0,
+    can_delete_articles BOOLEAN NOT NULL DEFAULT 0,
     `default`           BOOLEAN NOT NULL DEFAULT 0
 );
 
@@ -54,6 +55,7 @@ CREATE TABLE `user` (
     FOREIGN KEY (user_group_id) REFERENCES user_group(id)
 );
 
+-- Unused
 CREATE TABLE user_metadata (
     user_id             INT NOT NULL,
     metadata_id         INT NOT NULL,
@@ -156,11 +158,11 @@ INSERT INTO metadata (id, metadata_type_id, `value`) VALUES
     (14, 3, 'Document'),
     (15, 3, 'Map');
 
-INSERT INTO user_group (id, `name`, can_review_articles, can_manage_articles, can_manage_users, can_view_restricted, can_request_review, `default`) VALUES
-    (1, 'Library Admin', 1, 1, 1, 1, 1, 0),
-    (2, 'Reviewers',     1, 0, 0, 0, 1, 0),
-    (3, 'Digitizers',    0, 1, 0, 0, 0, 0),
-    (4, 'Public',        0, 0, 0, 0, 1, 1);
+INSERT INTO user_group (id, `name`, can_review_articles, can_manage_articles, can_manage_users, can_view_restricted, can_request_review, can_delete_articles, `default`) VALUES
+    (1, 'Library Admin', 1, 1, 1, 1, 1, 1, 0),
+    (2, 'Reviewers',     1, 0, 0, 0, 1, 0, 0),
+    (3, 'Digitizers',    0, 1, 0, 0, 0, 0, 0),
+    (4, 'Public',        0, 0, 0, 0, 1, 0, 1);
 
 -- All passwords are "password"
 INSERT INTO `user` (id, user_group_id, `name`, email, username, password_hash) VALUES

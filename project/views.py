@@ -6,7 +6,7 @@ from markupsafe import Markup, escape
 from urllib.parse import urlparse
 
 from project import models
-from project.forms import CreateAccountForm, LoginForm, ArticleEditForm, ArticleReviewForm, ArticleApproveForm, RequestReviewForm
+from project.forms import CreateAccountForm, DeleteForm, LoginForm, ArticleEditForm, ArticleReviewForm, ArticleApproveForm, RequestReviewForm
 
 main = Blueprint("main", __name__)
 
@@ -72,6 +72,7 @@ def login():
             session["can_manage_users"] = user.can_manage_users
             session["can_view_restricted"] = user.can_view_restricted
             session["can_request_review"] = user.can_request_review
+            session["can_delete_articles"] = user.can_delete_articles
             return redirect()
 
         flash("Invalid email address or password", "danger")
@@ -95,6 +96,7 @@ def create_account():
         else:
             try:
                 models.create_user(name, username, email, form.password.data)
+                flash("The user was created successfully", "success")
                 return redirect()
 
             except ValueError as error:
@@ -166,9 +168,18 @@ def article_view():
         selected_metadata=[m.id for m in article.metadata],
         metadata_submit=False)
 
-@main.route("/article/delete", methods=["GET", "POST"])
+@main.route("/article/delete", methods=["GET","POST"])
 def article_delete():
-    return "todo"
+    article = get_article_from_request(models.Action.DELETE)
+
+    form = DeleteForm()
+
+    if form.validate_on_submit():
+        models.delete_article(article)
+        flash(f"{article.title} was deleted.", "success")
+        return redirect(request=request)
+
+    return render_template("delete.html", article=article, form=form)
 
 @main.route("/article/request", methods=["GET", "POST"])
 def article_request_review():

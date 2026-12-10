@@ -18,12 +18,13 @@ class User:
     can_manage_users: bool # If true, User is allowed to edit users
     can_view_restricted: bool # If true, User is allowed to see restricted articles
     can_request_review: bool # If true, User is able to request review on private articles
+    can_delete_articles: bool # If true, User is able to delete articles
 
 def get_user_by_email(email: str):
     with mysql.connection.cursor() as cur:
         cur.execute(
             "SELECT user.id, user.name, user.email, user.username, user.password_hash, can_review_articles, "
-            "can_manage_articles, can_manage_users, can_view_restricted, can_request_review, "
+            "can_manage_articles, can_manage_users, can_view_restricted, can_request_review, can_delete_articles, "
             "user_group.name AS group_name FROM user JOIN user_group ON user_group.id = user.user_group_id WHERE email = %s",
             (email,),
         )
@@ -41,7 +42,8 @@ def get_user_by_email(email: str):
             can_manage_articles=user["can_manage_articles"],
             can_manage_users=user["can_manage_users"],
             can_view_restricted=user["can_view_restricted"],
-            can_request_review=user["can_request_review"])
+            can_request_review=user["can_request_review"],
+            can_delete_articles=user["can_delete_articles"])
 
 def check_login(email: str, password: str):
     password_hash, user = get_user_by_email(email)
@@ -209,6 +211,15 @@ def update_article(article: Article):
                 "INSERT INTO article_metadata (article_id, metadata_id) VALUES (%s, %s)",
                 [(article.id, item.id) for item in article.metadata]
             )
+
+    mysql.connection.commit()
+
+def delete_article(article: Article):
+    with mysql.connection.cursor() as cur:
+        cur.execute(
+            "DELETE FROM article WHERE article.id = %s",
+            (article.id,)
+        )
 
     mysql.connection.commit()
 
@@ -454,6 +465,7 @@ class UserSession:
     can_manage_users: bool
     can_view_restricted: bool
     can_request_review: bool
+    can_delete_articles: bool
 
     def __init__(self):
         self.id = session.get("user_id")
@@ -463,6 +475,7 @@ class UserSession:
         self.can_manage_users = bool(session.get("can_manage_users"))
         self.can_view_restricted = bool(session.get("can_view_restricted"))
         self.can_request_review = bool(session.get("can_request_review"))
+        self.can_delete_articles = bool(session.get("can_delete_articles"))
 
     @property
     def active(self):
@@ -471,7 +484,7 @@ class UserSession:
 class Action(Enum):
     VIEW = "view" # The article can be viewed by the user
     EDIT = "edit" # This article can be edited by the user
-    #DELETE = "delete" # The article can be deleted by the user
+    DELETE = "delete" # The article can be deleted by the user
     REQUEST_REVIEW = "request_review" # The user can request for a review
     REVIEW = "review" # The article can be reviewed by the user
     APPROVE = "approve" # The article can be approved by the user
@@ -496,14 +509,18 @@ def get_actions(article: Article, session: UserSession) -> list[Action]:
 
         if session.can_manage_articles:
             allowed.add(Action.EDIT)
-            #allowed.add(Action.DELETE)
+
+        if session.can_delete_articles:
+            allowed.add(Action.DELETE)
 
     if article.status == ArticleStatus.PRIVATE:
         if session.can_manage_articles:
             allowed.add(Action.EDIT)
             allowed.add(Action.VIEW)
             allowed.add(Action.REQUEST_REVIEW)
-            #allowed.add(Action.DELETE)
+
+        if session.can_delete_articles:
+            allowed.add(Action.DELETE)
 
         if session.can_request_review:
             allowed.add(Action.REQUEST_REVIEW)
@@ -512,7 +529,9 @@ def get_actions(article: Article, session: UserSession) -> list[Action]:
         if session.can_manage_articles:
             allowed.add(Action.EDIT)
             allowed.add(Action.VIEW)
-            #allowed.add(Action.DELETE)
+
+        if session.can_delete_articles:
+            allowed.add(Action.DELETE)
 
         if session.can_review_articles:
             allowed.add(Action.VIEW)
@@ -531,6 +550,8 @@ def get_actions(article: Article, session: UserSession) -> list[Action]:
             allowed.add(Action.EDIT)
             allowed.add(Action.VIEW)
             allowed.add(Action.REQUEST_REVIEW) # Maybe to do a re-review?
-            #allowed.add(Action.DELETE)
+
+        if session.can_delete_articles:
+            allowed.add(Action.DELETE)
 
     return [a for a in Action if a in allowed] # Return an ordered list
